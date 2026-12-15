@@ -1,0 +1,36 @@
+// Inhalt der Auswertung (für das PDF): Platzierung, Tabellen, alle Spiele. Rein, ohne DOM.
+import { tabelle } from './tabelle.js';
+import { endplatzierung } from './ko.js';
+import { anstosszeiten } from './spielplan.js';
+import { spielTitel, teamName, seitenName, ergebnisText } from './texte.js';
+
+const datumDeutsch = (iso) => { const [j, m, t] = String(iso).split('-'); return t ? `${t}.${m}.${j}` : String(iso); };
+
+export function auswertung(turnier) {
+  const zeiten = anstosszeiten(turnier);
+  const gruppen = Object.keys(turnier.gruppen);
+  return {
+    titel: turnier.name,
+    datum: datumDeutsch(turnier.datum),
+    vorlaeufig: !turnier.spiele.every((s) => s.status === 'beendet'),
+    mitGruppen: turnier.modus !== 'liga' || gruppen.length > 1,
+    platzierung: endplatzierung(turnier).map((p) => ({ rang: p.rang, name: teamName(turnier, p.teamId) })),
+    tabellen: gruppen.map((g) => ({
+      gruppe: g,
+      zeilen: tabelle(turnier, g).zeilen.map((z) => ({
+        rang: z.rang, name: teamName(turnier, z.teamId), sp: z.sp, s: z.s, u: z.u, n: z.n,
+        tore: `${z.tore}:${z.gegen}`, diff: z.diff > 0 ? `+${z.diff}` : String(z.diff), punkte: z.punkte,
+      })),
+    })),
+    spiele: turnier.spiele.map((s) => ({
+      zeit: zeiten.get(s.id), phaseText: spielTitel(turnier, s),
+      heim: seitenName(turnier, s, 'heim'), gast: seitenName(turnier, s, 'gast'),
+      ergebnis: s.status === 'beendet' ? ergebnisText(s, ':') : '',
+    })),
+  };
+}
+
+export function dateiname(turnier) {
+  const name = String(turnier.name).replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '');
+  return `Turnier_${name}_${turnier.datum}.pdf`;
+}

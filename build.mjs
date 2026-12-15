@@ -27,7 +27,7 @@ export async function build(ziel = join(wurzel, 'dist')) {
   const ergebnis = await esbuild({
     define: { __TURNIER_STAND__: JSON.stringify(s) },
     entryPoints: [join(wurzel, 'src', 'main.js')],
-    bundle: true, format: 'iife', target: 'es2022', minify: true, write: false, charset: 'utf8',
+    bundle: true, external: ['html2canvas', 'dompurify', 'canvg'], format: 'iife', target: 'es2022', minify: true, write: false, charset: 'utf8',
   });
   const js = ergebnis.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
   const css = readFileSync(join(wurzel, 'src', 'style.css'), 'utf8');

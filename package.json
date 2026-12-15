@@ -13,6 +13,7 @@
     "jsdom": "25.0.1"
   },
   "dependencies": {
+    "jspdf": "^3.0.4",
     "nosleep.js": "^0.12.0"
   }
 }

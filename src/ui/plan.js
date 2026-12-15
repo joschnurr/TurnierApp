@@ -1,39 +1,12 @@
 // Turnieransicht mit drei Reitern: Spielplan, Tabellen, Ergebnis.
 import { anstosszeiten, verschiebe } from '../core/spielplan.js';
 import { tabelle, gruppeFertig } from '../core/tabelle.js';
-import { loeseAuf, konflikt, endplatzierung } from '../core/ko.js';
+import { konflikt, endplatzierung } from '../core/ko.js';
 import { setzeErgebnis, setzeLos } from '../core/turnier.js';
 import { datumDeutsch } from './dom.js';
+import { spielTitel, teamName, seitenName, ergebnisText } from '../core/texte.js';
 
-const PHASEN = { vf: 'Viertelfinale', hf: 'Halbfinale', p7: 'Spiel um Platz 7', p5: 'Spiel um Platz 5', p3: 'Spiel um Platz 3', finale: 'Finale' };
-
-// „Halbfinale 1“, „Gruppe A“ … – Nummer nur, wenn es die Phase mehrfach gibt.
-export function spielTitel(turnier, spiel) {
-  if (spiel.phase === 'gruppe') return `Gruppe ${spiel.gruppe}`;
-  const gleiche = turnier.spiele.filter((s) => s.phase === spiel.phase);
-  return gleiche.length > 1 ? `${PHASEN[spiel.phase]} ${gleiche.indexOf(spiel) + 1}` : PHASEN[spiel.phase];
-}
-
-export const teamName = (turnier, id) => turnier.teams.find((t) => t.id === id)?.name ?? '?';
-
-export function platzhalter(turnier, ref) {
-  if ('gruppe' in ref) return `${ref.rang}. Gruppe ${ref.gruppe}`;
-  const s = turnier.spiele.find((x) => x.id === (ref.sieger ?? ref.verlierer));
-  return `${'sieger' in ref ? 'Sieger' : 'Verlierer'} ${s ? spielTitel(turnier, s) : '?'}`;
-}
-
-// Name der Mannschaft für eine Seite: feste Paarung, sonst Auflösung, sonst Platzhalter.
-export function seitenName(turnier, spiel, seite) {
-  const fest = seite === 'heim' ? spiel.heimTeam : spiel.gastTeam;
-  const id = fest ?? loeseAuf(turnier, spiel[seite]);
-  return id ? teamName(turnier, id) : platzhalter(turnier, spiel[seite]);
-}
-
-export function ergebnisText(spiel) {
-  if (!spiel.tore) return '';
-  const n = spiel.neunmeter ? ` (${spiel.neunmeter[0]}:${spiel.neunmeter[1]} n. N.)` : '';
-  return `${spiel.tore[0]} : ${spiel.tore[1]}${n}`;
-}
+export { spielTitel, teamName, platzhalter, seitenName, ergebnisText } from '../core/texte.js';
 
 export function zeigePlan(wurzel, ctx, id, reiter = 'plan') {
   const { el } = ctx;
