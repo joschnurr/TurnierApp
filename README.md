@@ -2,12 +2,34 @@
 
 Fußballturniere am Handy ausrichten: Spielplan, Uhr mit Tönen, Tabellen, K.-o.-Runde und
 Auswertung als PDF. Läuft im Browser von iPhone und Android, lässt sich auf den Homescreen legen
-und funktioniert danach offline.
+und funktioniert danach offline – die Daten bleiben auf dem Gerät.
+
+**App:** https://joschnurr.github.io/TurnierApp/
+
+## Was sie kann
+- 3–16 Mannschaften; jeder gegen jeden (optional mit Finale) oder Gruppen (2 oder 4) mit
+  Halbfinale/Viertelfinale, Spiel um Platz 3 und Finale, bei 2 Gruppen auch Spiele um Platz 5 und 7.
+- Spielplan mit Anstoßzeiten; keine Mannschaft spielt zweimal direkt hintereinander, wo es geht.
+- Uhr im Vollbild, Spielzeit frei (z. B. 7:00), Endsignal (Pfiff, Hupe, Gong) und Countdown-Ton
+  für die letzten x Sekunden; der Bildschirm bleibt an.
+- Tabelle: Punkte, Tordifferenz, Tore, direkter Vergleich, Los. Unentschieden im K.-o.-Spiel →
+  Neunmeterschießen.
+- PDF mit Endplatzierung, Tabellen und allen Spielen, direkt über das Teilen-Menü verschicken.
+- Turniere duplizieren, sichern und wieder einlesen.
+
+## Installieren
+- **iPhone:** Seite in Safari öffnen → Teilen → „Zum Home-Bildschirm“.
+- **Android:** Seite in Chrome öffnen → Menü → „App installieren“.
 
 ## Entwickeln
 
     npm install
     npm test
-    npm run build      # → dist/
+    npm run build      # → dist/ (index.html, Manifest, Service Worker, Icons)
+    npm run icons      # Icons neu erzeugen
 
-Design und Bauplan: `docs/superpowers/`.
+Jeder Push auf `main` wird getestet, gebaut und auf GitHub Pages veröffentlicht.
+Design und Bauplan: `docs/superpowers/`, Handtest: `docs/TESTLISTE.md`.
+
+Die Videodaten für das Wachhalten des Bildschirms stammen aus
+[NoSleep.js](https://github.com/richtr/NoSleep.js) (MIT-Lizenz, © Rich Tibbett).
