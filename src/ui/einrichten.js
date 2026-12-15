@@ -1,6 +1,17 @@
 // Turnier einrichten: Einstellungen, Mannschaften, Modus, Auslosung.
 import { neuesTurnier, pruefeEinstellungen, einstellungenVon, bearbeite } from '../core/turnier.js';
 import { sekAus, mmss, heuteLokal } from './dom.js';
+import { platzierungsText } from '../core/ko.js';
+
+const FARBEN = ['Blau', 'Grün', 'Weiß', 'Rot'];
+
+// Vorgabe für ein neues Turnier: vier Mannschaften Blau, Grün, Weiß, Rot in zufälliger Reihenfolge,
+// jeder gegen jeden.
+function mische(liste, zufall) {
+  const l = [...liste];
+  for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(zufall() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
+  return l;
+}
 
 // Ohne id: neues Turnier. Mit id (#/bearbeiten/<id>): vorbelegt, gespeichert wird unter derselben ID.
 export function zeigeEinrichten(wurzel, ctx, id) {
@@ -11,7 +22,7 @@ export function zeigeEinrichten(wurzel, ctx, id) {
   const v = vorlage ? einstellungenVon(vorlage) : null;
   const zustand = v
     ? { teams: v.teamNamen.map((n) => ({ name: n, gruppe: Object.entries(v.gruppenVonHand).find(([, l]) => l.includes(n))?.[0] ?? 'A' })), vonHand: v.modus !== 'liga' }
-    : { teams: Array.from({ length: 8 }, (_, i) => ({ name: `Mannschaft ${i + 1}`, gruppe: i < 4 ? 'A' : 'B' })), vonHand: false };
+    : { teams: mische(FARBEN, ctx.fenster.Math?.random ?? Math.random).map((name, i) => ({ name, gruppe: i % 2 ? 'B' : 'A' })), vonHand: false };
 
   const feld = (label, eingabe) => el('label', { class: 'feld' }, el('span', {}, label), eingabe);
   const name = el('input', { id: 'f-name', value: v?.name ?? 'Turnier', autocomplete: 'off' });
@@ -19,7 +30,7 @@ export function zeigeEinrichten(wurzel, ctx, id) {
   const start = el('input', { id: 'f-start', type: 'time', value: v?.start ?? '10:00' });
   const spielzeit = el('input', { id: 'f-spielzeit', value: v ? mmss(v.spielzeitSek) : '7:00', inputmode: 'numeric' });
   const pause = el('input', { id: 'f-pause', value: v ? mmss(v.pauseSek) : '2:00', inputmode: 'numeric' });
-  const modus = el('select', { id: 'f-modus' }, el('option', { value: 'gruppen-ko' }, 'Gruppen + K.-o.-Runde'), el('option', { value: 'liga' }, 'Jeder gegen jeden'));
+  const modus = el('select', { id: 'f-modus' }, el('option', { value: 'liga' }, 'Jeder gegen jeden'), el('option', { value: 'gruppen-ko' }, 'Gruppen + K.-o.-Runde'));
   const gruppen = el('select', { id: 'f-gruppen' }, el('option', { value: '2' }, '2 Gruppen'), el('option', { value: '4' }, '4 Gruppen'));
   const finale = el('input', { id: 'f-finale', type: 'checkbox', checked: Boolean(v?.finale) });
   const platzierung = el('input', { id: 'f-platzierung', type: 'checkbox', checked: v ? Boolean(v.platzierungsspiele) : true });
@@ -34,14 +45,25 @@ export function zeigeEinrichten(wurzel, ctx, id) {
     teamListe.replaceChildren(...zustand.teams.map((t, i) => el('li', {},
       el('input', { class: 'team-name', value: t.name, 'aria-label': `Mannschaft ${i + 1}`, oninput: (e) => { t.name = e.target.value; } }),
       zustand.vonHand && modus.value !== 'liga'
-        ? el('select', { class: 'team-gruppe', 'aria-label': 'Gruppe', onchange: (e) => { t.gruppe = e.target.value; } },
+        ? el('select', { class: 'team-gruppe', 'aria-label': 'Gruppe', onchange: (e) => { t.gruppe = e.target.value; zeigePlatzierung(); } },
           gruppenNamen().map((g) => el('option', { value: g, selected: t.gruppe === g }, g)))
         : null,
       el('button', { class: 'klein', 'data-aktion': 'team-weg', 'aria-label': 'Mannschaft entfernen', onclick: () => { zustand.teams.splice(i, 1); zeichneTeams(); } }, '✕'))));
+    zeigePlatzierung();
+  };
+  // Spiele um Platz 5/7 nur anbieten, wenn beide Gruppen groß genug sind.
+  const zeigePlatzierung = () => {
+    const n = zustand.teams.length;
+    const groessen = gruppen.value !== '2' ? [] : zustand.vonHand
+      ? ['A', 'B'].map((g) => zustand.teams.filter((t) => t.gruppe === g).length)
+      : [Math.ceil(n / 2), Math.floor(n / 2)];
+    const text = modus.value === 'liga' ? null : platzierungsText(groessen);
+    platzZeile.hidden = !text;
+    platzText.textContent = text ? ` ${text}` : '';
   };
   const zeigeOptionen = () => {
     const liga = modus.value === 'liga';
-    gruppenZeile.hidden = liga; platzZeile.hidden = liga || gruppen.value !== '2'; finaleZeile.hidden = !liga; auslosungZeile.hidden = liga;
+    gruppenZeile.hidden = liga; finaleZeile.hidden = !liga; auslosungZeile.hidden = liga;
     zeichneTeams();
   };
   modus.addEventListener('change', zeigeOptionen);
@@ -50,7 +72,8 @@ export function zeigeEinrichten(wurzel, ctx, id) {
   hand.addEventListener('click', () => { zustand.vonHand = true; zeichneTeams(); });
 
   const gruppenZeile = feld('Gruppen', gruppen);
-  const platzZeile = el('label', { class: 'schalter' }, platzierung, ' Spiele um Platz 5 und 7');
+  const platzText = el('span', {});
+  const platzZeile = el('label', { class: 'schalter' }, platzierung, platzText);
   const finaleZeile = el('label', { class: 'schalter' }, finale, ' Finale 1. gegen 2.');
   const auslosungZeile = el('fieldset', { class: 'auslosung' }, el('legend', {}, 'Gruppen auslosen'),
     el('label', { class: 'schalter' }, zufall, ' zufällig'), el('label', { class: 'schalter' }, hand, ' von Hand'));

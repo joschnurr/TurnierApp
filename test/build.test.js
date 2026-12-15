@@ -13,7 +13,8 @@ test('build schreibt eine deutsche index.html mit eingebettetem Code und Version
   assert.match(html, /<meta name="viewport"/);
   assert.doesNotMatch(html, /\/\*JS\*\//);
   assert.doesNotMatch(html, /\/\*CSS\*\//);
-  assert.match(html, /0\.1\.0/);
+  const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.ok(html.includes(version));
 });
 
 const png = (datei) => { const b = readFileSync(datei); return { sig: b.subarray(1, 4).toString(), breite: b.readUInt32BE(16), hoehe: b.readUInt32BE(20) }; };

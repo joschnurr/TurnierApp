@@ -11,9 +11,58 @@ test('Startseite ohne Turniere bietet „Neues Turnier“', () => {
   assert.ok(s.$('#f-name'));
 });
 
+const achtMitGruppen = (s) => {
+  for (let i = 0; i < 4; i++) s.klick('[data-aktion="team-plus"]');
+  s.tippe('#f-modus', 'gruppen-ko');
+};
+
+test('Vorgaben: 4 Mannschaften Blau, Grün, Weiß, Rot in zufälliger Reihenfolge, jeder gegen jeden', () => {
+  const reihen = new Set();
+  for (let i = 0; i < 12; i++) {
+    const s = neueSeite();
+    s.app.navigiere('#/neu');
+    const namen = s.$$('.team-name').map((e) => e.value);
+    assert.deepEqual([...namen].sort(), ['Blau', 'Grün', 'Rot', 'Weiß']);
+    assert.equal(s.$('#f-modus').value, 'liga');
+    reihen.add(namen.join());
+  }
+  assert.ok(reihen.size > 1, 'Reihenfolge ist zufällig');
+});
+
+test('Vorgaben speichern → Liga mit 6 Spielen', () => {
+  const s = neueSeite();
+  s.app.navigiere('#/neu');
+  s.klick('#f-speichern');
+  const [t] = ladeAlle(s.storage);
+  assert.equal(t.modus, 'liga');
+  assert.equal(t.spiele.length, 6);
+});
+
+test('Platzierungsspiele nur anbieten, wenn möglich', () => {
+  const s = neueSeite();
+  s.app.navigiere('#/neu');
+  s.tippe('#f-modus', 'gruppen-ko');
+  assert.equal(s.$('#f-platzierung').closest('label').hidden, true); // 4 Teams: nichts
+  s.klick('[data-aktion="team-plus"]'); s.klick('[data-aktion="team-plus"]');
+  assert.equal(s.$('#f-platzierung').closest('label').hidden, false); // 6 Teams: Platz 5
+  assert.match(s.$('#f-platzierung').closest('label').textContent, /Spiel um Platz 5$/);
+  s.klick('[data-aktion="team-plus"]'); s.klick('[data-aktion="team-plus"]');
+  assert.match(s.$('#f-platzierung').closest('label').textContent, /Platz 5 und 7/);
+  s.tippe('#f-gruppen', '4');
+  assert.equal(s.$('#f-platzierung').closest('label').hidden, true);
+  s.tippe('#f-gruppen', '2');
+  s.klick(s.$$('[data-aktion="team-weg"]')[0]);
+  s.klick(s.$$('[data-aktion="team-weg"]')[0]);
+  s.klick(s.$$('[data-aktion="team-weg"]')[0]); // 5 Teams: 3/2 → nichts
+  assert.equal(s.$('#f-platzierung').closest('label').hidden, true);
+  s.klick('#f-speichern');
+  assert.equal(ladeAlle(s.storage)[0].spiele.filter((x) => x.phase === 'p5' || x.phase === 'p7').length, 0);
+});
+
 test('8 Mannschaften anlegen → gespeichert mit 18 Spielen, weiter zum Turnier', () => {
   const s = neueSeite();
   s.app.navigiere('#/neu');
+  achtMitGruppen(s);
   s.tippe('#f-name', 'Wintercup');
   s.$$('.team-name').forEach((e, i) => s.tippe(e, `Verein ${i + 1}`));
   assert.equal(s.$$('.team-name').length, 8);
@@ -39,9 +88,9 @@ test('Spielzeit 7:30 → 450 s; Mannschaft hinzufügen und entfernen', () => {
   s.app.navigiere('#/neu');
   s.tippe('#f-spielzeit', '7:30');
   s.klick('[data-aktion="team-plus"]');
-  assert.equal(s.$$('.team-name').length, 9);
-  s.klick(s.$$('[data-aktion="team-weg"]')[8]);
-  assert.equal(s.$$('.team-name').length, 8);
+  assert.equal(s.$$('.team-name').length, 5);
+  s.klick(s.$$('[data-aktion="team-weg"]')[4]);
+  assert.equal(s.$$('.team-name').length, 4);
   s.klick('#f-speichern');
   assert.equal(ladeAlle(s.storage)[0].spielzeitSek, 450);
 });
@@ -49,13 +98,15 @@ test('Spielzeit 7:30 → 450 s; Mannschaft hinzufügen und entfernen', () => {
 test('Gruppen von Hand zuteilen', () => {
   const s = neueSeite();
   s.app.navigiere('#/neu');
+  achtMitGruppen(s);
   s.klick('#f-hand');
   const wahl = s.$$('.team-gruppe');
   assert.equal(wahl.length, 8);
   wahl.forEach((e, i) => s.tippe(e, i < 4 ? 'A' : 'B'));
+  const namen = s.$$('.team-name').map((e) => e.value);
   s.klick('#f-speichern');
   const t = ladeAlle(s.storage)[0];
-  assert.deepEqual(t.gruppen.A.map((id) => t.teams.find((x) => x.id === id).name), ['Mannschaft 1', 'Mannschaft 2', 'Mannschaft 3', 'Mannschaft 4']);
+  assert.deepEqual(t.gruppen.A.map((id) => t.teams.find((x) => x.id === id).name), namen.slice(0, 4));
 });
 
 test('Liste zeigt gespeichertes Turnier, Löschen fragt nach', () => {

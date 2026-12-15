@@ -5,6 +5,15 @@ import { GRUPPEN_NAMEN } from './spielplan.js';
 
 const g = (gruppe, rang) => ({ gruppe, rang });
 
+// Welche Platzierungsspiele bei 2 Gruppen dieser Größen möglich sind (für die Einrichten-Ansicht).
+export function platzierungsText(groessen) {
+  if (groessen.length !== 2) return null;
+  const kleinste = Math.min(...groessen);
+  if (kleinste >= 4) return 'Spiele um Platz 5 und 7';
+  if (kleinste >= 3) return 'Spiel um Platz 5';
+  return null;
+}
+
 export function koSpiele(turnier) {
   const roh = []; // [phase, heim, gast] – Verweise auf frühere K.-o.-Spiele als Index
   const groesse = (gr) => turnier.gruppen[gr]?.length ?? 0;
