@@ -5,6 +5,7 @@
 import { ladeAlle, speichere } from '../core/speicher.js';
 import { zeigeListe } from './liste.js';
 import { zeigeEinrichten } from './einrichten.js';
+import { zeigePlan } from './plan.js';
 import { el } from './dom.js';
 
 export function starteApp(fenster, { storage = fenster.localStorage, jetzt = () => Date.now(), dienste = {}, ansichten = {} } = {}) {
@@ -27,7 +28,7 @@ export function starteApp(fenster, { storage = fenster.localStorage, jetzt = () 
     [/^#\/neu$/, () => zeigeEinrichten],
     [/^#\/toene$/, () => ansichten.toene],
     [/^#\/t\/([^/]+)\/spiel\/([^/]+)$/, () => ansichten.uhr],
-    [/^#\/t\/([^/]+)(?:\/(plan|tabellen|ergebnis))?$/, () => ansichten.plan],
+    [/^#\/t\/([^/]+)(?:\/(plan|tabellen|ergebnis))?$/, () => ansichten.plan ?? zeigePlan],
   ];
 
   function zeichne(erzwingen = false) {

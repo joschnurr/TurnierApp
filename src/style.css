@@ -44,3 +44,29 @@ input[type=checkbox], input[type=radio] { width: 24px; min-height: 24px; height:
 .teams .team-gruppe { width: 64px; margin-left: 4px; }
 .teams li:has(.team-gruppe) .team-name { width: calc(100% - 120px); }
 .teams .klein { margin-left: 4px; }
+
+.kopf h1 small { font-weight: 400; opacity: .85; font-size: .85rem; }
+.reiterleiste { position: sticky; top: calc(env(safe-area-inset-top) + 64px); z-index: 1; display: flex; background: #fff; border-bottom: 1px solid var(--linie); }
+.reiter { flex: 1; border: none; border-radius: 0; background: #fff; border-bottom: 3px solid transparent; }
+.reiter.aktiv { border-bottom-color: var(--gruen); font-weight: 700; color: var(--gruen); }
+.spielplan { list-style: none; padding: 0; margin: 0; }
+.spiel { border: 1px solid var(--linie); border-radius: var(--rund); margin: 10px 0; padding: 10px 12px; }
+.spiel.beendet { background: #fafafa; }
+.spiel.aktuell, .spiel.laeuft { border: 2px solid var(--gruen); }
+.spiel.konflikt { border: 2px solid var(--rot); background: var(--rot-hell); }
+.spiel .hinweis { color: var(--rot); font-weight: 600; margin: 6px 0; }
+.spiel-kopf { display: flex; justify-content: space-between; color: var(--grau); font-size: .85rem; }
+.spiel-kopf .zeit { font-weight: 700; color: var(--text); }
+.paarung { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; margin: 6px 0; font-weight: 600; }
+.paarung .gast { text-align: right; }
+.paarung .stand { font-size: 1.2rem; min-width: 64px; text-align: center; font-variant-numeric: tabular-nums; }
+.spiel .knopfreihe { padding: 0; }
+.spiel .knopfreihe .klein { flex: 0 0 auto; }
+.ergebnis-eingabe .tore, .ergebnis-eingabe .neunmeter { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.ergebnis-eingabe input { width: 80px; text-align: center; font-size: 1.3rem; }
+.gruppe { margin: 12px 0 20px; }
+.tabelle { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.tabelle th, .tabelle td { padding: 8px 4px; border-bottom: 1px solid var(--linie); text-align: center; }
+.tabelle td:nth-child(2), .tabelle th:nth-child(2) { text-align: left; width: 40%; }
+.los { background: #fff8db; border-radius: var(--rund); padding: 8px 12px; }
+.platzierung { font-size: 1.15rem; line-height: 2; }
