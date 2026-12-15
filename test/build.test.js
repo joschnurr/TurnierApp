@@ -15,3 +15,28 @@ test('build schreibt eine deutsche index.html mit eingebettetem Code und Version
   assert.doesNotMatch(html, /\/\*CSS\*\//);
   assert.match(html, /0\.1\.0/);
 });
+
+const png = (datei) => { const b = readFileSync(datei); return { sig: b.subarray(1, 4).toString(), breite: b.readUInt32BE(16), hoehe: b.readUInt32BE(20) }; };
+
+test('build legt Manifest, Service Worker und Icons dazu (installierbar, offline)', async () => {
+  const ziel = mkdtempSync(join(tmpdir(), 'turnier-'));
+  const { stand } = await build(ziel);
+  const m = JSON.parse(readFileSync(join(ziel, 'manifest.webmanifest'), 'utf8'));
+  assert.equal(m.display, 'standalone');
+  assert.equal(m.lang, 'de');
+  assert.equal(m.start_url, './');
+  assert.deepEqual(m.icons.map((i) => i.sizes).sort(), ['192x192', '512x512']);
+  for (const [datei, groesse] of [['icons/icon-192.png', 192], ['icons/icon-512.png', 512], ['icons/apple-touch-icon.png', 180]]) {
+    assert.deepEqual(png(join(ziel, datei)), { sig: 'PNG', breite: groesse, hoehe: groesse }, datei);
+  }
+  const sw = readFileSync(join(ziel, 'sw.js'), 'utf8');
+  assert.match(sw, new RegExp(`turnierapp-${stand.version.replace(/\./g, '\\.')}`));
+  assert.doesNotMatch(sw, /__CACHE__|__DATEIEN__/);
+  assert.match(sw, /icons\/icon-512\.png/);
+  const html = readFileSync(join(ziel, 'index.html'), 'utf8');
+  assert.match(html, /<link rel="manifest" href="manifest\.webmanifest">/);
+  assert.match(html, /apple-touch-icon/);
+  assert.match(html, /apple-mobile-web-app-capable/);
+  assert.match(html, /name="theme-color"/);
+  assert.match(html, /serviceWorker/);
+});

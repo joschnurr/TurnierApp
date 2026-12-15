@@ -6,7 +6,8 @@
   "description": "Fußballturniere am Handy: Spielplan, Uhr mit Tönen, Tabellen, K.-o.-Runde, PDF-Auswertung – offline.",
   "scripts": {
     "test": "node --test \"test/*.test.js\"",
-    "build": "node build.mjs"
+    "build": "node build.mjs",
+    "icons": "node scripts/icons.mjs"
   },
   "devDependencies": {
     "esbuild": "0.24.0",

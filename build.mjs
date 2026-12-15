@@ -1,7 +1,7 @@
 // Bündelt src/main.js zu einem IIFE und schreibt es zusammen mit src/style.css inline in
 // src/index.html → dist/index.html. Daneben liegen (ab Task 12) Manifest, Service Worker, Icons.
 import { build as esbuild } from 'esbuild';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -35,6 +35,15 @@ export async function build(ziel = join(wurzel, 'dist')) {
   const html = vorlage.replace('/*CSS*/', () => css).replace('/*JS*/', () => js);
   mkdirSync(ziel, { recursive: true });
   writeFileSync(join(ziel, 'index.html'), html);
+  // Installierbar und offline: Manifest, Icons, Service Worker mit eigenem Cache je Build.
+  copyFileSync(join(wurzel, 'src', 'manifest.webmanifest'), join(ziel, 'manifest.webmanifest'));
+  mkdirSync(join(ziel, 'icons'), { recursive: true });
+  const icons = ['icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+  for (const i of icons) copyFileSync(join(wurzel, 'icons', i), join(ziel, 'icons', i));
+  const dateien = ['./', 'index.html', 'manifest.webmanifest', ...icons.map((i) => `icons/${i}`)];
+  const cache = `turnierapp-${s.version}-${(s.commit || s.datum || 'lokal').replace(/[^\w.-]/g, '')}-${Date.now().toString(36)}`;
+  const sw = readFileSync(join(wurzel, 'src', 'sw.js'), 'utf8').replace('__CACHE__', cache).replace('__DATEIEN__', JSON.stringify(dateien));
+  writeFileSync(join(ziel, 'sw.js'), sw);
   return { html, stand: s };
 }
 
