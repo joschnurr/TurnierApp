@@ -5,10 +5,12 @@ import { freischalten, spiele, tonBereit } from './ui/toene.js';
 import { halteWach, loesen } from './ui/wach.js';
 import { erstellePdf, teile } from './ui/pdf.js';
 import { dateiname } from './core/auswertung.js';
+import { siegerbildDataUrl, dataUrlZuBlob } from './ui/siegerbild.js';
 
 const stand = typeof __TURNIER_STAND__ === 'object' ? __TURNIER_STAND__ : { version: '', commit: '', datum: '' };
 starteApp(window, { dienste: { stand, freischalten: () => freischalten(window), tonBereit, spiele, halteWach, loesen,
-  pdf: (t) => teile(erstellePdf(t), dateiname(t), window) } });
+  pdf: (t) => teile(erstellePdf(t, { siegerbild: siegerbildDataUrl(t, window) }), dateiname(t), window),
+  siegerbild: (t) => teile(dataUrlZuBlob(siegerbildDataUrl(t, window), window), dateiname(t).replace(/^Turnier_/, 'Siegerbild_').replace(/\.pdf$/, '.png'), window) } });
 // iOS gibt Ton erst nach einer Berührung frei und sperrt ihn nach Anruf oder Hintergrund wieder:
 // jedes Antippen weckt ihn, solange er nicht läuft (click/touchend zählen als Nutzergeste).
 for (const ereignis of ['click', 'touchend']) window.addEventListener(ereignis, () => { if (!tonBereit()) freischalten(window); }, { capture: true, passive: true });

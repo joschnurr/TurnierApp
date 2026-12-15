@@ -101,3 +101,10 @@ input[type=checkbox], input[type=radio] { width: 24px; min-height: 24px; height:
 .ton-hinweis { width: 100%; margin: 8px 0; background: var(--gelb); border-color: var(--gelb); color: #000; font-weight: 700; }
 .runde-kopf { list-style: none; margin: 18px 0 4px; font-weight: 700; color: var(--gruen); border-bottom: 2px solid var(--gruen); padding-bottom: 4px; }
 .runde-formular { border: 2px solid var(--gruen); border-radius: var(--rund); padding: 8px 12px; margin: 12px 0; }
+.trikot { display: inline-flex; vertical-align: middle; margin-right: 6px; }
+.paarung .gast .trikot { margin: 0 0 0 6px; }
+.teams .team-farbe { width: 118px; margin-right: 4px; }
+.teams .trikot { margin: 0 4px; }
+.teams .team-name { width: calc(100% - 210px); }
+.teams li:has(.team-gruppe) .team-name { width: calc(100% - 280px); }
+.uhr .name .trikot { display: block; margin: 0 auto 6px; width: 44px; }

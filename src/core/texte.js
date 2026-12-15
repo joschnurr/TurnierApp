@@ -1,5 +1,6 @@
 // Anzeigetexte für Spiele und Mannschaften (Oberfläche und PDF). Rein, ohne DOM.
 import { loeseAuf } from './ko.js';
+import { farbeVon } from './farben.js';
 
 const PHASEN = { vf: 'Viertelfinale', hf: 'Halbfinale', p7: 'Spiel um Platz 7', p5: 'Spiel um Platz 5', p3: 'Spiel um Platz 3', finale: 'Finale' };
 
@@ -33,3 +34,8 @@ export function ergebnisText(spiel, trenner = ' : ') {
   const n = spiel.neunmeter ? ` (${spiel.neunmeter[0]}:${spiel.neunmeter[1]} n. N.)` : '';
   return `${spiel.tore[0]}${trenner}${spiel.tore[1]}${n}`;
 }
+
+export const teamHex = (turnier, id) => farbeVon(turnier.teams.find((t) => t.id === id)?.farbe)?.hex ?? null;
+
+// Team-ID einer Spielseite, sofern schon bekannt (feste Paarung oder aufgelöster Platzhalter).
+export const seitenTeam = (turnier, spiel, seite) => (seite === 'heim' ? spiel.heimTeam : spiel.gastTeam) ?? loeseAuf(turnier, spiel[seite]);

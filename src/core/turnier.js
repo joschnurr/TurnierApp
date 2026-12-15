@@ -5,6 +5,7 @@ import { teileGruppen, gruppenSpiele, rundenVon, rundeVonSpiel } from './spielpl
 export { rundenVon } from './spielplan.js';
 import { koSpiele, loeseAuf } from './ko.js';
 import { neueUhr, starte, pausiere } from './uhr.js';
+import { farbeVon } from './farben.js';
 
 export const neueId = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
 const norm = (s) => String(s ?? '').trim();
@@ -22,9 +23,12 @@ export function standardWahl(e) {
   };
 }
 
+// Angezeigter Name: eingegebener Name, sonst der Name der Trikotfarbe.
+const anzeigeNamen = (e) => (e.teamNamen ?? []).map((n, i) => norm(n) || farbeVon(e.teamFarben?.[i])?.name || '');
+
 export function pruefeEinstellungen(e) {
   const fehler = [];
-  const namen = (e.teamNamen ?? []).map(norm);
+  const namen = anzeigeNamen(e);
   if (namen.length < 3) fehler.push('Es braucht mindestens 3 Mannschaften.');
   if (namen.length > 16) fehler.push('Es gehen höchstens 16 Mannschaften.');
   if (namen.some((x) => !x)) fehler.push('Ein Mannschaftsname ist leer.');
@@ -51,7 +55,7 @@ export function neuesTurnier(e) {
   const fehler = pruefeEinstellungen(e);
   if (fehler.length) throw new Error(fehler.join(' '));
   const w = standardWahl(e);
-  const teams = e.teamNamen.map((name, i) => ({ id: `t${i + 1}`, name: norm(name) }));
+  const teams = anzeigeNamen(e).map((name, i) => ({ id: `t${i + 1}`, name, farbe: farbeVon(e.teamFarben?.[i])?.id ?? null }));
   const idVon = new Map(teams.map((t) => [t.name, t.id]));
   const gruppen = e.gruppenVonHand
     ? Object.fromEntries(Object.entries(e.gruppenVonHand).map(([g, l]) => [g, l.map((n) => idVon.get(norm(n)))]))
@@ -149,6 +153,7 @@ export function einstellungenVon(t) {
     name: t.name, datum: t.datum, start: t.start, spielzeitSek: t.spielzeitSek, pauseSek: t.pauseSek,
     modus: t.modus, gruppenAnzahl: t.gruppenAnzahl, finale: t.finale, platzierungsspiele: t.platzierungsspiele,
     teamNamen: t.teams.map((x) => x.name),
+    teamFarben: t.teams.map((x) => x.farbe ?? null),
     gruppenVonHand: Object.fromEntries(Object.entries(t.gruppen).map(([g, ids]) => [g, ids.map(name)])),
   };
 }

@@ -2,7 +2,7 @@
 import { tabelle } from './tabelle.js';
 import { endplatzierung } from './ko.js';
 import { anstosszeiten, rundenVon } from './spielplan.js';
-import { spielTitel, teamName, seitenName, ergebnisText } from './texte.js';
+import { spielTitel, teamName, seitenName, ergebnisText, teamHex } from './texte.js';
 
 const datumDeutsch = (iso) => { const [j, m, t] = String(iso).split('-'); return t ? `${t}.${m}.${j}` : String(iso); };
 
@@ -22,7 +22,7 @@ function tabellenListe(turnier, gruppen, zeile) {
 
 export function auswertung(turnier) {
   const zeile = (z) => ({
-    rang: z.rang, name: teamName(turnier, z.teamId), sp: z.sp, s: z.s, u: z.u, n: z.n,
+    rang: z.rang, name: teamName(turnier, z.teamId), hex: teamHex(turnier, z.teamId), sp: z.sp, s: z.s, u: z.u, n: z.n,
     tore: `${z.tore}:${z.gegen}`, diff: z.diff > 0 ? `+${z.diff}` : String(z.diff), punkte: z.punkte,
   });
   const zeiten = anstosszeiten(turnier);
@@ -33,7 +33,7 @@ export function auswertung(turnier) {
     vorlaeufig: !turnier.spiele.every((s) => s.status === 'beendet'),
     mitGruppen: turnier.modus !== 'liga' || gruppen.length > 1,
     mehrereRunden: rundenVon(turnier).length > 1,
-    platzierung: endplatzierung(turnier).map((p) => ({ rang: p.rang, name: teamName(turnier, p.teamId) })),
+    platzierung: endplatzierung(turnier).map((p) => ({ rang: p.rang, name: teamName(turnier, p.teamId), hex: teamHex(turnier, p.teamId) })),
     tabellen: tabellenListe(turnier, gruppen, zeile),
     spiele: turnier.spiele.map((s) => ({
       zeit: zeiten.get(s.id), phaseText: spielTitel(turnier, s),

@@ -21,10 +21,11 @@ test('Vorgaben: 4 Mannschaften Blau, Grün, Weiß, Rot in zufälliger Reihenfolg
   for (let i = 0; i < 12; i++) {
     const s = neueSeite();
     s.app.navigiere('#/neu');
-    const namen = s.$$('.team-name').map((e) => e.value);
-    assert.deepEqual([...namen].sort(), ['Blau', 'Grün', 'Rot', 'Weiß']);
+    const farben = s.$$('.team-farbe').map((e) => e.value);
+    assert.deepEqual([...farben].sort(), ['blau', 'gruen', 'rot', 'weiss']);
+    assert.deepEqual(s.$$('.team-name').map((e) => e.value), ['', '', '', '']); // Name optional
     assert.equal(s.$('#f-modus').value, 'liga');
-    reihen.add(namen.join());
+    reihen.add(farben.join());
   }
   assert.ok(reihen.size > 1, 'Reihenfolge ist zufällig');
 });
@@ -103,7 +104,7 @@ test('Gruppen von Hand zuteilen', () => {
   const wahl = s.$$('.team-gruppe');
   assert.equal(wahl.length, 8);
   wahl.forEach((e, i) => s.tippe(e, i < 4 ? 'A' : 'B'));
-  const namen = s.$$('.team-name').map((e) => e.value);
+  const namen = s.$$('.team-name').map((e, i) => e.value || e.placeholder);
   s.klick('#f-speichern');
   const t = ladeAlle(s.storage)[0];
   assert.deepEqual(t.gruppen.A.map((id) => t.teams.find((x) => x.id === id).name), namen.slice(0, 4));
@@ -121,4 +122,18 @@ test('Liste zeigt gespeichertes Turnier, Löschen fragt nach', () => {
   s.window.confirm = () => true;
   s.klick('[data-aktion="loeschen"]');
   assert.equal(ladeAlle(s.storage).length, 0);
+});
+
+test('Farbe wählen, Name optional: leer → Farbname, Trikot in der Farbe', () => {
+  const s = neueSeite();
+  s.app.navigiere('#/neu');
+  const farbe = s.$$('.team-farbe')[0];
+  s.tippe(farbe, 'gelb');
+  assert.equal(s.$$('.team-name')[0].placeholder, 'Gelb');
+  assert.equal(s.$$('.teams li')[0].querySelector('.trikot path').getAttribute('fill'), '#f5c400');
+  s.tippe(s.$$('.team-name')[1], 'FC Süd');
+  s.klick('#f-speichern');
+  const t = ladeAlle(s.storage)[0];
+  assert.equal(t.teams[0].name, 'Gelb'); assert.equal(t.teams[0].farbe, 'gelb');
+  assert.equal(t.teams[1].name, 'FC Süd'); assert.ok(t.teams[1].farbe);
 });

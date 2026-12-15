@@ -5,7 +5,8 @@ import { konflikt, endplatzierung } from '../core/ko.js';
 import { setzeErgebnis, setzeLos, neueRunde, rundeFertig } from '../core/turnier.js';
 import { datumDeutsch, mmss, sekAus } from './dom.js';
 import { restMs, formatiere } from '../core/uhr.js';
-import { spielTitel, teamName, seitenName, ergebnisText } from '../core/texte.js';
+import { spielTitel, teamName, seitenName, ergebnisText, teamHex, seitenTeam } from '../core/texte.js';
+import { trikotEl } from './trikot.js';
 
 export { spielTitel, teamName, platzhalter, seitenName, ergebnisText } from '../core/texte.js';
 
@@ -82,15 +83,18 @@ export function zeigePlan(wurzel, ctx, id, reiter = 'plan') {
     return el('div', {}, liste, t.modus === 'liga' && rundeFertig(t) ? rundeAnlegen() : null);
   }
 
+  const trikot = (id) => (id ? trikotEl(ctx.doc, teamHex(t, id)) : null);
+  const mitTrikot = (s, seite) => trikot(seitenTeam(t, s, seite));
+
   function spielZeile(s, i, zeiten, gleicheRunde) {
     const k = konflikt(t, s);
     const verschiebbar = s.status === 'offen';
     return el('li', { class: `spiel ${s.status}${k ? ' konflikt' : ''}${t.uhr?.spielId === s.id ? ' aktuell' : ''}`, 'data-spiel': s.id },
       el('div', { class: 'spiel-kopf' }, el('span', { class: 'zeit' }, zeiten.get(s.id)), el('span', { class: 'phase' }, spielTitel(t, s))),
       el('div', { class: 'paarung' },
-        el('span', { class: 'heim' }, seitenName(t, s, 'heim')),
+        el('span', { class: 'heim' }, mitTrikot(s, 'heim'), seitenName(t, s, 'heim')),
         el('span', { class: 'stand' }, ergebnisText(s) || '–'),
-        el('span', { class: 'gast' }, seitenName(t, s, 'gast'))),
+        el('span', { class: 'gast' }, seitenName(t, s, 'gast'), mitTrikot(s, 'gast'))),
       k ? el('p', { class: 'hinweis' }, 'Die Paarung passt nicht mehr zu den korrigierten Ergebnissen – bitte prüfen.') : null,
       offenesSpiel === s.id ? ergebnisEingabe(s) : el('div', { class: 'knopfreihe' },
         s.status !== 'beendet' ? el('button', { class: 'primaer', 'data-aktion': 'uhr', onclick: () => ctx.navigiere(`#/t/${t.id}/spiel/${s.id}`) }, s.status === 'laeuft' ? '▶ Zur Uhr' : '▶ Anpfiff') : null,
@@ -122,7 +126,7 @@ export function zeigePlan(wurzel, ctx, id, reiter = 'plan') {
       el('table', { class: 'tabelle' },
         el('thead', {}, el('tr', {}, ['Pl.', 'Mannschaft', 'Sp', 'S', 'U', 'N', 'Tore', 'Diff', 'Pkt'].map((x) => el('th', {}, x)))),
         el('tbody', {}, tab.zeilen.map((z) => el('tr', {},
-          el('td', {}, String(z.rang)), el('td', {}, teamName(t, z.teamId)),
+          el('td', {}, String(z.rang)), el('td', {}, trikot(z.teamId), teamName(t, z.teamId)),
           [z.sp, z.s, z.u, z.n, `${z.tore}:${z.gegen}`, z.diff > 0 ? `+${z.diff}` : z.diff, z.punkte].map((x) => el('td', {}, String(x))))))),
       fertig && losTeams.length && losGruppe !== g
         ? el('button', { class: 'gross', 'data-aktion': 'los', onclick: () => { losGruppe = g; losFolge = []; zeichne(); } }, `Gleichstand: ${losTeams.map((x) => teamName(t, x)).join(', ')} – Los entscheiden`)
@@ -144,8 +148,9 @@ export function zeigePlan(wurzel, ctx, id, reiter = 'plan') {
     const fertig = t.spiele.every((s) => s.status === 'beendet');
     return el('div', {},
       el('h2', {}, `${rundenVon(t).length > 1 ? 'Tageswertung: ' : ''}${fertig ? 'Endplatzierung' : 'Platzierung (vorläufig)'}`),
-      el('ol', { class: 'platzierung' }, endplatzierung(t).map((p) => el('li', { value: String(p.rang) }, teamName(t, p.teamId)))),
-      el('button', { class: 'gross primaer', 'data-aktion': 'pdf', onclick: () => versuche(() => ctx.dienste.pdf?.(t)) }, 'PDF erstellen und teilen'));
+      el('ol', { class: 'platzierung' }, endplatzierung(t).map((p) => el('li', { value: String(p.rang) }, trikot(p.teamId), teamName(t, p.teamId)))),
+      el('button', { class: 'gross primaer', 'data-aktion': 'siegerbild', onclick: () => versuche(() => ctx.dienste.siegerbild?.(t)) }, '🏆 Siegerbild teilen'),
+      el('button', { class: 'gross', 'data-aktion': 'pdf', onclick: () => versuche(() => ctx.dienste.pdf?.(t)) }, 'PDF erstellen und teilen'));
   }
 
   // Leiste mit der laufenden Uhr: Restzeit sichtbar, ein Tipp führt zurück zur Uhr.

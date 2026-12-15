@@ -7,7 +7,8 @@ und funktioniert danach offline – die Daten bleiben auf dem Gerät.
 **App:** https://joschnurr.github.io/TurnierApp/
 
 ## Was sie kann
-- 3–16 Mannschaften (Vorgabe: Blau, Grün, Weiß, Rot); jeder gegen jeden (optional mit Finale) oder Gruppen (2 oder 4) mit
+- 3–16 Mannschaften mit Trikotfarbe (12 Farben, Name optional; Vorgabe: Blau, Grün, Weiß, Rot);
+  jeder gegen jeden (optional mit Finale) oder Gruppen (2 oder 4) mit
   Halbfinale/Viertelfinale, Spiel um Platz 3 und Finale, bei 2 Gruppen auch Spiele um Platz 5 und 7.
 - Spielplan mit Anstoßzeiten; keine Mannschaft spielt zweimal direkt hintereinander, wo es geht.
 - Bei jeder gegen jeden: nach dem letzten Spiel weitere Runden mit eigener Spielzeit, dazu eine
@@ -16,7 +17,8 @@ und funktioniert danach offline – die Daten bleiben auf dem Gerät.
   für die letzten x Sekunden; der Bildschirm bleibt an.
 - Tabelle: Punkte, Tordifferenz, Tore, direkter Vergleich, Los. Unentschieden im K.-o.-Spiel →
   Neunmeterschießen.
-- PDF mit Endplatzierung, Tabellen und allen Spielen, direkt über das Teilen-Menü verschicken.
+- Siegerbild (Abschlusstabelle im Stadionlook, 1080×1350) zum Teilen; PDF mit Siegerbild,
+  Endplatzierung, Tabellen und allen Spielen, direkt über das Teilen-Menü verschicken.
 - Turniere duplizieren, sichern und wieder einlesen.
 
 ## Installieren
