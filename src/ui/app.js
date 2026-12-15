@@ -6,6 +6,8 @@ import { ladeAlle, speichere } from '../core/speicher.js';
 import { zeigeListe } from './liste.js';
 import { zeigeEinrichten } from './einrichten.js';
 import { zeigePlan } from './plan.js';
+import { zeigeUhr } from './uhr-ansicht.js';
+import { zeigeToene } from './toene-ansicht.js';
 import { el } from './dom.js';
 
 export function starteApp(fenster, { storage = fenster.localStorage, jetzt = () => Date.now(), dienste = {}, ansichten = {} } = {}) {
@@ -13,6 +15,7 @@ export function starteApp(fenster, { storage = fenster.localStorage, jetzt = () 
   const wurzel = doc.getElementById('app');
   let aufraeumen = null;
   let aktuell = null;
+  let wach = false; // Bildschirm bleibt an, solange ein Turnier offen ist (Spec, Ziel 6)
 
   const ctx = {
     fenster, doc, storage, jetzt, dienste,
@@ -26,8 +29,8 @@ export function starteApp(fenster, { storage = fenster.localStorage, jetzt = () 
   const routen = [
     [/^#\/?$/, () => zeigeListe],
     [/^#\/neu$/, () => zeigeEinrichten],
-    [/^#\/toene$/, () => ansichten.toene],
-    [/^#\/t\/([^/]+)\/spiel\/([^/]+)$/, () => ansichten.uhr],
+    [/^#\/toene$/, () => ansichten.toene ?? zeigeToene],
+    [/^#\/t\/([^/]+)\/spiel\/([^/]+)$/, () => ansichten.uhr ?? zeigeUhr],
     [/^#\/t\/([^/]+)(?:\/(plan|tabellen|ergebnis))?$/, () => ansichten.plan ?? zeigePlan],
   ];
 
@@ -35,6 +38,11 @@ export function starteApp(fenster, { storage = fenster.localStorage, jetzt = () 
     const hash = fenster.location.hash || '#/';
     if (!erzwingen && hash === aktuell) return;
     aktuell = hash;
+    const imTurnier = hash.startsWith('#/t/');
+    if (imTurnier !== wach) {
+      wach = imTurnier;
+      Promise.resolve(imTurnier ? dienste.halteWach?.() : dienste.loesen?.()).catch(() => {});
+    }
     if (typeof aufraeumen === 'function') aufraeumen();
     aufraeumen = null;
     wurzel.replaceChildren();
