@@ -1,0 +1,23 @@
+// Kleiner DOM-Helfer: el('button', { class: 'x', onclick }, 'Text', kind…).
+export function el(doc, tag, attrs = {}, ...kinder) {
+  const e = doc.createElement(tag);
+  for (const [k, v] of Object.entries(attrs ?? {})) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2), v);
+    else if (k === 'text') e.textContent = v;
+    else if (k in e && typeof v !== 'string') e[k] = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kinder.flat()) if (k !== null && k !== undefined && k !== false) e.append(k instanceof doc.defaultView.Node ? k : doc.createTextNode(String(k)));
+  return e;
+}
+
+// mm:ss ↔ Sekunden; „7“ heißt 7 Minuten.
+export function sekAus(text) {
+  const m = /^\s*(\d{1,3})(?::(\d{1,2}))?\s*$/.exec(String(text));
+  if (!m) return NaN;
+  return Number(m[1]) * 60 + Number(m[2] ?? 0);
+}
+export const mmss = (sek) => `${Math.floor(sek / 60)}:${String(sek % 60).padStart(2, '0')}`;
+
+export const datumDeutsch = (iso) => { const [j, m, t] = String(iso).split('-'); return t ? `${t}.${m}.${j}` : iso; };
