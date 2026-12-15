@@ -1,7 +1,7 @@
 // Startseite: gespeicherte Turniere, neues Turnier, Sicherung, Töne.
 import { ladeAlle, loesche, exportiere, importiere } from '../core/speicher.js';
-import { dupliziere, neueId } from '../core/turnier.js';
-import { datumDeutsch } from './dom.js';
+import { dupliziere, neueId, begonnen } from '../core/turnier.js';
+import { datumDeutsch, heuteLokal } from './dom.js';
 
 export function ladeHerunter(ctx, inhalt, dateiname, typ) {
   const url = ctx.fenster.URL.createObjectURL?.(new ctx.fenster.Blob([inhalt], { type: typ }));
@@ -33,10 +33,11 @@ export function zeigeListe(wurzel, ctx) {
       el('button', { class: 'karte-titel', 'data-aktion': 'oeffnen', onclick: () => ctx.navigiere(`#/t/${t.id}`) },
         el('strong', {}, t.name), el('span', {}, `${datumDeutsch(t.datum)} · ${t.teams.length} Mannschaften · ${fertig}/${t.spiele.length} Spiele`)),
       el('div', { class: 'knopfreihe' },
+        begonnen(t) ? null : el('button', { 'data-aktion': 'bearbeiten', onclick: () => ctx.navigiere(`#/bearbeiten/${t.id}`) }, 'Bearbeiten'),
         el('button', { 'data-aktion': 'duplizieren', onclick: () => {
           const name = ctx.fenster.prompt('Name des neuen Turniers:', `${t.name} (Kopie)`);
           if (name === null) return;
-          ctx.speichern(dupliziere(t, name)); ctx.neuZeichnen();
+          ctx.speichern(dupliziere(t, name, { datum: heuteLokal(ctx.fenster) })); ctx.neuZeichnen();
         } }, 'Duplizieren'),
         el('button', { 'data-aktion': 'sichern', onclick: () => ladeHerunter(ctx, exportiere(t), `${t.name.replace(/[^\p{L}\p{N}]+/gu, '_')}_${t.datum}.turnier.json`, 'application/json') }, 'Sichern'),
         el('button', { class: 'gefahr', 'data-aktion': 'loeschen', onclick: () => {

@@ -18,6 +18,16 @@ export class StummesVideo {
   disable() { this.video.pause?.(); }
 }
 
+// Homescreen-App auf iOS vor 18.4: wakeLock.request() gelingt, hält den Bildschirm aber nicht an
+// (WebKit-Fehler 254545) – dort läuft das stumme Video zusätzlich.
+export function brauchtVideo(navigator) {
+  if (navigator?.standalone !== true) return false;
+  const m = /OS (\d+)_(\d+)/.exec(navigator.userAgent ?? '');
+  if (!m) return false;
+  const [haupt, neben] = [Number(m[1]), Number(m[2])];
+  return haupt < 18 || (haupt === 18 && neben < 4);
+}
+
 let zustand = null; // { art, sperre?, ersatz?, beiRueckkehr, document }
 
 async function fordereAn(navigator) {
@@ -33,10 +43,19 @@ export async function halteWach({ navigator = globalThis.navigator, document = g
       const beiRueckkehr = async () => {
         if (document.visibilityState === 'visible' && zustand?.art === 'wakelock') {
           try { zustand.sperre = await fordereAn(navigator); } catch { /* nächster Versuch beim nächsten Wechsel */ }
+          zustand?.ersatz?.enable().catch(() => {});
         }
       };
       document.addEventListener('visibilitychange', beiRueckkehr);
       zustand = { art: 'wakelock', sperre, beiRueckkehr, document };
+      if (brauchtVideo(navigator)) {
+        try {
+          const ersatz = new NoSleep(document);
+          await ersatz.enable();
+          zustand.ersatz = ersatz;
+          return 'wakelock+video';
+        } catch { /* Wake Lock allein */ }
+      }
       return 'wakelock';
     } catch { /* weiter mit dem Video */ }
   }

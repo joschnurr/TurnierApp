@@ -21,3 +21,6 @@ export function sekAus(text) {
 export const mmss = (sek) => `${Math.floor(sek / 60)}:${String(sek % 60).padStart(2, '0')}`;
 
 export const datumDeutsch = (iso) => { const [j, m, t] = String(iso).split('-'); return t ? `${t}.${m}.${j}` : iso; };
+
+// Heutiges Datum in Ortszeit (toISOString wäre UTC – kurz nach Mitternacht noch „gestern“).
+export const heuteLokal = (fenster = globalThis) => { const d = new fenster.Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };

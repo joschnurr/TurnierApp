@@ -1,6 +1,6 @@
 // PDF-Auswertung mit jsPDF (A4 hoch) und Weitergabe über das Teilen-Menü des Handys.
 import { jsPDF } from 'jspdf';
-import { auswertung } from '../core/auswertung.js';
+import { auswertung, pdfText } from '../core/auswertung.js';
 
 const RAND = 15; const BREITE = 210; const UNTEN = 280;
 const GRUEN = [11, 107, 58];
@@ -8,6 +8,8 @@ const GRUEN = [11, 107, 58];
 export function erstellePdf(turnier) {
   const a = auswertung(turnier);
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const roh = doc.text.bind(doc);
+  doc.text = (t, ...rest) => roh(Array.isArray(t) ? t.map(pdfText) : pdfText(t), ...rest);
   let y = RAND;
   const platz = (h) => { if (y + h > UNTEN) { doc.addPage(); y = RAND; } };
   const ueberschrift = (text) => {
@@ -22,7 +24,7 @@ export function erstellePdf(turnier) {
       doc.setFont('helvetica', kopf ? 'bold' : 'normal'); doc.setFontSize(kopf ? 9 : 10);
       let x = RAND;
       werte.forEach((w, i) => {
-        const s = spalten[i]; const text = doc.splitTextToSize(String(w ?? ''), s.breite - 2)[0] ?? '';
+        const s = spalten[i]; const text = doc.splitTextToSize(pdfText(w), s.breite - 2)[0] ?? '';
         if (!kopf && fett(werte, i)) doc.setFont('helvetica', 'bold'); else if (!kopf) doc.setFont('helvetica', 'normal');
         if (s.mitte) doc.text(text, x + s.breite / 2, y + 4.5, { align: 'center' });
         else doc.text(text, s.rechts ? x + s.breite - 1 : x + 1, y + 4.5, s.rechts ? { align: 'right' } : undefined);
@@ -55,7 +57,7 @@ export function erstellePdf(turnier) {
   doc.addPage(); y = RAND;
   ueberschrift('Alle Spiele');
   tabelleZeichnen([{ titel: 'Zeit', breite: 14 }, { titel: 'Runde', breite: 36 }, { titel: 'Heim', breite: 50 }, { titel: 'Ergebnis', breite: 30, mitte: true }, { titel: 'Gast', breite: 50 }],
-    a.spiele.map((s) => [s.zeit, s.phaseText, s.heim, s.ergebnis || '–', s.gast]));
+    a.spiele.map((s) => [s.zeit, s.phaseText, s.heim, s.ergebnis || '-', s.gast]));
 
   const seiten = doc.getNumberOfPages();
   for (let i = 1; i <= seiten; i++) {

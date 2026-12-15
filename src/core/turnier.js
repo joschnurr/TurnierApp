@@ -134,9 +134,36 @@ export function setzeLos(turnier, gruppe, teamIds) {
   return { ...turnier, los: { ...turnier.los, [gruppe]: [...teamIds] } };
 }
 
-export function dupliziere(turnier, neuerName) {
+// Gleiche Mannschaften und Einstellungen, neues Datum, neue Auslosung, keine Ergebnisse.
+export function dupliziere(turnier, neuerName, { datum = turnier.datum, zufall } = {}) {
+  const t = neuesTurnier({ ...einstellungenVon(turnier), name: norm(neuerName) || turnier.name, datum, zufall, gruppenVonHand: undefined });
+  return t;
+}
+
+// Einstellungen eines Turniers in der Form, die neuesTurnier erwartet (für Bearbeiten/Duplizieren).
+export function einstellungenVon(t) {
+  const name = (id) => t.teams.find((x) => x.id === id)?.name;
+  return {
+    name: t.name, datum: t.datum, start: t.start, spielzeitSek: t.spielzeitSek, pauseSek: t.pauseSek,
+    modus: t.modus, gruppenAnzahl: t.gruppenAnzahl, finale: t.finale, platzierungsspiele: t.platzierungsspiele,
+    teamNamen: t.teams.map((x) => x.name),
+    gruppenVonHand: Object.fromEntries(Object.entries(t.gruppen).map(([g, ids]) => [g, ids.map(name)])),
+  };
+}
+
+export const begonnen = (t) => t.spiele.some((s) => s.status !== 'offen');
+
+// Einstellungen ändern, solange kein Spiel begonnen hat; die ID bleibt.
+export function bearbeite(turnier, e) {
+  if (begonnen(turnier)) throw new Error('Es hat schon ein Spiel begonnen – Einstellungen sind nicht mehr änderbar.');
+  return { ...neuesTurnier(e), id: turnier.id };
+}
+
+// Versehentlich angepfiffenes Spiel zurücksetzen: wieder offen, ohne Ergebnis und ohne Uhr.
+export function abbrechen(turnier, spielId) {
   const t = kopie(turnier);
-  t.id = neueId(); t.name = norm(neuerName) || t.name; t.los = {}; t.uhr = null;
-  t.spiele = t.spiele.map((s) => ({ ...s, heimTeam: null, gastTeam: null, tore: null, neunmeter: null, status: 'offen' }));
+  const s = finde(t, spielId);
+  Object.assign(s, { status: 'offen', tore: null, neunmeter: null, heimTeam: null, gastTeam: null });
+  if (t.uhr?.spielId === spielId) t.uhr = null;
   return t;
 }

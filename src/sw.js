@@ -3,8 +3,9 @@
 const CACHE = '__CACHE__';
 const DATEIEN = __DATEIEN__;
 
+// cache: 'reload' – am HTTP-Cache vorbei, sonst landet nach zwei schnellen Updates die alte Seite im neuen Cache.
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(DATEIEN)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(DATEIEN.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {

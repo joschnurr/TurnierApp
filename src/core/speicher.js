@@ -1,10 +1,14 @@
 // Turniere im localStorage (oder einem gleichartigen Objekt) und als Sicherungsdatei.
 const SCHLUESSEL = 'turnierapp.turniere';
 
+// Mindestform eines Turniers – unvollständige Einträge würden die Oberfläche zum Absturz bringen.
+export const gueltig = (t) => Boolean(t && typeof t.id === 'string' && Array.isArray(t.teams) && Array.isArray(t.spiele)
+  && t.gruppen && typeof t.gruppen === 'object' && typeof t.name === 'string');
+
 export function ladeAlle(storage) {
   try {
     const liste = JSON.parse(storage.getItem(SCHLUESSEL) ?? '[]');
-    return Array.isArray(liste) ? liste.sort((a, b) => String(b.datum).localeCompare(String(a.datum))) : [];
+    return Array.isArray(liste) ? liste.filter(gueltig).sort((a, b) => String(b.datum).localeCompare(String(a.datum))) : [];
   } catch {
     return [];
   }
@@ -26,7 +30,7 @@ export const exportiere = (turnier) => JSON.stringify({ app: 'TurnierApp', forma
 export function importiere(text) {
   let daten;
   try { daten = JSON.parse(text); } catch { daten = null; }
-  if (!daten || daten.app !== 'TurnierApp' || daten.formatVersion !== 1 || !daten.turnier?.id) {
+  if (!daten || daten.app !== 'TurnierApp' || daten.formatVersion !== 1 || !gueltig(daten.turnier)) {
     throw new Error('Das ist keine TurnierApp-Datei (oder eine neuere Version).');
   }
   return daten.turnier;

@@ -1,11 +1,9 @@
 // Spieluhr im Vollbild: große Restzeit, Spielstand mit +/-, Start/Pause, Abpfiff, Töne.
-import { restMs, abgelaufen, laeuft, faelligeSignale, formatiere } from '../core/uhr.js';
-import { anpfiff, pause, tor, abpfiff } from '../core/turnier.js';
+import { restMs, abgelaufen, laeuft, formatiere } from '../core/uhr.js';
+import { anpfiff, pause, tor, abpfiff, abbrechen } from '../core/turnier.js';
 import { loeseAuf } from '../core/ko.js';
 import { ladeToene } from './toene.js';
 import { spielTitel, seitenName } from './plan.js';
-
-const standardTakt = (fenster) => (fn) => { const h = fenster.setInterval(fn, 250); return () => fenster.clearInterval(h); };
 
 export function zeigeUhr(wurzel, ctx, id, sid) {
   const { el, dienste } = ctx;
@@ -15,7 +13,7 @@ export function zeigeUhr(wurzel, ctx, id, sid) {
   const toene = ladeToene(ctx.storage);
   const uhrVon = () => (t.uhr?.spielId === sid ? t.uhr : null);
   const rest = () => (uhrVon() ? restMs(uhrVon(), ctx.jetzt()) : spiel().status === 'beendet' ? 0 : t.spielzeitSek * 1000);
-  let letzteRest = rest();
+  let letzteAnzeige = null;
 
   const anzeige = el('div', { id: 'restzeit', class: 'restzeit', 'aria-live': 'off' });
   const stand = el('div', { class: 'spielstand' });
@@ -24,6 +22,7 @@ export function zeigeUhr(wurzel, ctx, id, sid) {
   const nmH = el('input', { type: 'number', min: '0', inputmode: 'numeric', value: '0', 'aria-label': 'Neunmeter Heim' });
   const nmG = el('input', { type: 'number', min: '0', inputmode: 'numeric', value: '0', 'aria-label': 'Neunmeter Gast' });
   const neunmeter = el('div', { class: 'neunmeter', hidden: true }, el('span', {}, 'Neunmeterschießen:'), nmH, el('span', {}, ':'), nmG);
+  const tonHinweis = el('div', { class: 'ton-hinweis-platz' });
   const rahmen = el('div', { class: 'uhr' });
 
   const aendere = (neu) => { t = neu; ctx.speichern(t); zeichne(); };
@@ -39,6 +38,8 @@ export function zeigeUhr(wurzel, ctx, id, sid) {
     const s = spiel();
     const r = rest();
     anzeige.textContent = formatiere(r);
+    letzteAnzeige = anzeige.textContent;
+    zeigeTonHinweis();
     const ende = s.status === 'laeuft' && uhrVon() && abgelaufen(uhrVon(), ctx.jetzt());
     rahmen.classList.toggle('abgelaufen', Boolean(ende));
     rahmen.classList.toggle('pausiert', Boolean(uhrVon() && !laeuft(uhrVon()) && !ende));
@@ -63,6 +64,10 @@ export function zeigeUhr(wurzel, ctx, id, sid) {
         const nm = neunmeter.hidden ? null : [Number(nmH.value), Number(nmG.value)];
         aendere(abpfiff(t, sid, nm));
       }) }, ende ? 'Abpfiff übernehmen' : 'Spiel beenden') : null,
+      s.status === 'laeuft' ? el('button', { class: 'gross', 'data-aktion': 'abbrechen', onclick: () => {
+        if (!ctx.fenster.confirm('Spiel abbrechen? Ergebnis und Zeit werden verworfen, das Spiel ist wieder offen.')) return;
+        aendere(abbrechen(t, sid));
+      } }, 'Spiel abbrechen') : null,
       s.status === 'beendet' ? el('button', { class: 'gross primaer', 'data-aktion': 'naechstes', onclick: () => {
         const n = naechstesSpiel();
         ctx.navigiere(n ? `#/t/${t.id}/spiel/${n.id}` : `#/t/${t.id}`);
@@ -70,25 +75,28 @@ export function zeigeUhr(wurzel, ctx, id, sid) {
     ].filter(Boolean));
   }
 
+  // Töne spielt der Taktgeber der App; hier wird nur die Anzeige nachgeführt.
   function takt() {
-    const r = rest();
-    for (const sig of faelligeSignale(letzteRest, r, toene.countdownSek)) {
-      if (sig.art === 'ende') dienste.spiele?.(toene.endKlang, toene.lautstaerke);
-      else dienste.spiele?.(sig.sek === 1 ? 'piep-letzter' : toene.countdownKlang, toene.lautstaerke);
-    }
-    const vorher = formatiere(letzteRest);
-    letzteRest = r;
-    if (formatiere(r) !== vorher || (r === 0 && !rahmen.classList.contains('abgelaufen'))) zeichne();
+    const neu = formatiere(rest());
+    if (neu !== letzteAnzeige || (rest() === 0 && !rahmen.classList.contains('abgelaufen'))) zeichne();
+  }
+
+  function zeigeTonHinweis() {
+    const gesperrt = dienste.tonBereit && !dienste.tonBereit();
+    const leise = toene.lautstaerke <= 0;
+    tonHinweis.replaceChildren(...(gesperrt || leise ? [el('button', { class: 'ton-hinweis', onclick: () => {
+      if (leise) { ctx.navigiere('#/toene'); return; }
+      dienste.freischalten?.(); zeichne();
+    } }, leise ? '🔇 Lautstärke steht auf 0 – hier ändern' : '🔇 Ton ist gesperrt – hier antippen')] : []));
   }
 
   rahmen.append(
     el('div', { class: 'uhr-kopf' },
       el('button', { class: 'kopf-knopf', onclick: () => ctx.navigiere(`#/t/${t.id}`), 'aria-label': 'Zum Spielplan' }, '‹'),
       el('span', {}, `${spielTitel(t, spiel())} · ${t.name}`)),
-    anzeige, stand, neunmeter, meldung, steuerung);
+    tonHinweis, anzeige, stand, neunmeter, meldung, steuerung);
   wurzel.append(rahmen);
   zeichne();
 
-  const stopTakt = (dienste.takt ?? standardTakt(ctx.fenster))(takt);
-  return stopTakt;
+  return ctx.beimTakt(takt);
 }

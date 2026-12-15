@@ -34,3 +34,16 @@ export function dateiname(turnier) {
   const name = String(turnier.name).replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '');
   return `Turnier_${name}_${turnier.datum}.pdf`;
 }
+
+// jsPDF-Standardschriften kennen nur Latin-1: Typografie ersetzen, fremde Buchstaben ohne
+// Akzent schreiben (Beşiktaş → Besiktas). Umlaute und ß sind Latin-1 und bleiben.
+const ERSATZ = { '–': '-', '—': '-', '„': '"', '“': '"', '”': '"', '‚': "'", '‘': "'", '’': "'", '€': 'EUR', '…': '...',
+  Ł: 'L', ł: 'l', Đ: 'D', đ: 'd', Œ: 'OE', œ: 'oe', ı: 'i' };
+export function pdfText(text) {
+  return [...String(text ?? '')].map((z) => {
+    if (z.charCodeAt(0) <= 255) return z;
+    if (ERSATZ[z]) return ERSATZ[z];
+    const ohne = z.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return [...ohne].every((c) => c.charCodeAt(0) <= 255) ? ohne : '?';
+  }).join('');
+}

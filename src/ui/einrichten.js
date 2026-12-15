@@ -1,24 +1,31 @@
 // Turnier einrichten: Einstellungen, Mannschaften, Modus, Auslosung.
-import { neuesTurnier, pruefeEinstellungen } from '../core/turnier.js';
-import { sekAus } from './dom.js';
+import { neuesTurnier, pruefeEinstellungen, einstellungenVon, bearbeite } from '../core/turnier.js';
+import { sekAus, mmss, heuteLokal } from './dom.js';
 
-export function zeigeEinrichten(wurzel, ctx) {
+// Ohne id: neues Turnier. Mit id (#/bearbeiten/<id>): vorbelegt, gespeichert wird unter derselben ID.
+export function zeigeEinrichten(wurzel, ctx, id) {
   const { el } = ctx;
-  const heute = new ctx.fenster.Date().toISOString().slice(0, 10);
-  const zustand = { teams: Array.from({ length: 8 }, (_, i) => ({ name: `Mannschaft ${i + 1}`, gruppe: i < 4 ? 'A' : 'B' })), vonHand: false };
+  const heute = heuteLokal(ctx.fenster);
+  const vorlage = id ? ctx.laden(id) : null;
+  if (id && !vorlage) { ctx.navigiere('#/'); return; }
+  const v = vorlage ? einstellungenVon(vorlage) : null;
+  const zustand = v
+    ? { teams: v.teamNamen.map((n) => ({ name: n, gruppe: Object.entries(v.gruppenVonHand).find(([, l]) => l.includes(n))?.[0] ?? 'A' })), vonHand: v.modus !== 'liga' }
+    : { teams: Array.from({ length: 8 }, (_, i) => ({ name: `Mannschaft ${i + 1}`, gruppe: i < 4 ? 'A' : 'B' })), vonHand: false };
 
   const feld = (label, eingabe) => el('label', { class: 'feld' }, el('span', {}, label), eingabe);
-  const name = el('input', { id: 'f-name', value: 'Turnier', autocomplete: 'off' });
-  const datum = el('input', { id: 'f-datum', type: 'date', value: heute });
-  const start = el('input', { id: 'f-start', type: 'time', value: '10:00' });
-  const spielzeit = el('input', { id: 'f-spielzeit', value: '7:00', inputmode: 'numeric' });
-  const pause = el('input', { id: 'f-pause', value: '2:00', inputmode: 'numeric' });
+  const name = el('input', { id: 'f-name', value: v?.name ?? 'Turnier', autocomplete: 'off' });
+  const datum = el('input', { id: 'f-datum', type: 'date', value: v?.datum ?? heute });
+  const start = el('input', { id: 'f-start', type: 'time', value: v?.start ?? '10:00' });
+  const spielzeit = el('input', { id: 'f-spielzeit', value: v ? mmss(v.spielzeitSek) : '7:00', inputmode: 'numeric' });
+  const pause = el('input', { id: 'f-pause', value: v ? mmss(v.pauseSek) : '2:00', inputmode: 'numeric' });
   const modus = el('select', { id: 'f-modus' }, el('option', { value: 'gruppen-ko' }, 'Gruppen + K.-o.-Runde'), el('option', { value: 'liga' }, 'Jeder gegen jeden'));
   const gruppen = el('select', { id: 'f-gruppen' }, el('option', { value: '2' }, '2 Gruppen'), el('option', { value: '4' }, '4 Gruppen'));
-  const finale = el('input', { id: 'f-finale', type: 'checkbox' });
-  const platzierung = el('input', { id: 'f-platzierung', type: 'checkbox', checked: true });
-  const zufall = el('input', { id: 'f-zufall', type: 'radio', name: 'auslosung', checked: true });
-  const hand = el('input', { id: 'f-hand', type: 'radio', name: 'auslosung' });
+  const finale = el('input', { id: 'f-finale', type: 'checkbox', checked: Boolean(v?.finale) });
+  const platzierung = el('input', { id: 'f-platzierung', type: 'checkbox', checked: v ? Boolean(v.platzierungsspiele) : true });
+  const zufall = el('input', { id: 'f-zufall', type: 'radio', name: 'auslosung', checked: !zustand.vonHand });
+  const hand = el('input', { id: 'f-hand', type: 'radio', name: 'auslosung', checked: zustand.vonHand });
+  if (v) { modus.value = v.modus; if (v.modus !== 'liga') gruppen.value = String(v.gruppenAnzahl); }
   const teamListe = el('ol', { class: 'teams' });
   const fehler = el('div', { class: 'fehler', role: 'alert' });
   const gruppenNamen = () => ['A', 'B', 'C', 'D'].slice(0, Number(gruppen.value));
@@ -65,13 +72,14 @@ export function zeigeEinrichten(wurzel, ctx) {
     if (Number.isNaN(e.spielzeitSek)) meldungen.unshift('Spielzeit bitte als mm:ss eingeben, z. B. 7:00.');
     fehler.replaceChildren(...meldungen.map((m) => el('p', {}, m)));
     if (meldungen.length) { fehler.scrollIntoView?.(); return; }
-    const t = neuesTurnier(e);
+    let t;
+    try { t = vorlage ? bearbeite(vorlage, e) : neuesTurnier(e); } catch (err) { fehler.replaceChildren(el('p', {}, err.message)); return; }
     ctx.speichern(t);
     ctx.navigiere(`#/t/${t.id}`);
   };
 
   wurzel.append(
-    el('header', { class: 'kopf' }, el('button', { class: 'kopf-knopf', onclick: () => ctx.navigiere('#/'), 'aria-label': 'Zurück' }, '‹'), el('h1', {}, 'Neues Turnier')),
+    el('header', { class: 'kopf' }, el('button', { class: 'kopf-knopf', onclick: () => ctx.navigiere('#/'), 'aria-label': 'Zurück' }, '‹'), el('h1', {}, vorlage ? 'Turnier bearbeiten' : 'Neues Turnier')),
     el('section', { class: 'inhalt formular' },
       feld('Name', name), el('div', { class: 'zeile' }, feld('Datum', datum), feld('Anstoß', start)),
       el('div', { class: 'zeile' }, feld('Spielzeit (mm:ss)', spielzeit), feld('Pause (mm:ss)', pause)),
@@ -79,7 +87,7 @@ export function zeigeEinrichten(wurzel, ctx) {
       el('h2', {}, 'Mannschaften'), teamListe,
       el('button', { 'data-aktion': 'team-plus', onclick: () => { zustand.teams.push({ name: `Mannschaft ${zustand.teams.length + 1}`, gruppe: 'A' }); zeichneTeams(); } }, '+ Mannschaft'),
       fehler,
-      el('button', { id: 'f-speichern', class: 'gross primaer', onclick: speichern }, 'Turnier anlegen')),
+      el('button', { id: 'f-speichern', class: 'gross primaer', onclick: speichern }, vorlage ? 'Speichern' : 'Turnier anlegen')),
   );
   zeigeOptionen();
 }

@@ -4,6 +4,7 @@ import { tabelle, gruppeFertig } from '../core/tabelle.js';
 import { konflikt, endplatzierung } from '../core/ko.js';
 import { setzeErgebnis, setzeLos } from '../core/turnier.js';
 import { datumDeutsch } from './dom.js';
+import { restMs, formatiere } from '../core/uhr.js';
 import { spielTitel, teamName, seitenName, ergebnisText } from '../core/texte.js';
 
 export { spielTitel, teamName, platzhalter, seitenName, ergebnisText } from '../core/texte.js';
@@ -54,7 +55,10 @@ export function zeigePlan(wurzel, ctx, id, reiter = 'plan') {
         k ? el('p', { class: 'hinweis' }, 'Die Paarung passt nicht mehr zu den korrigierten Ergebnissen – bitte prüfen.') : null,
         offenesSpiel === s.id ? ergebnisEingabe(s) : el('div', { class: 'knopfreihe' },
           s.status !== 'beendet' ? el('button', { class: 'primaer', 'data-aktion': 'uhr', onclick: () => ctx.navigiere(`#/t/${t.id}/spiel/${s.id}`) }, s.status === 'laeuft' ? '▶ Zur Uhr' : '▶ Anpfiff') : null,
-          el('button', { 'data-aktion': 'korrigieren', onclick: () => { offenesSpiel = s.id; zeichne(); } }, s.status === 'beendet' ? '✎ Korrigieren' : '✎ Ergebnis'),
+          el('button', { 'data-aktion': 'korrigieren', onclick: () => {
+            if (s.status === 'laeuft' && !ctx.fenster.confirm('Das Spiel läuft noch. Ergebnis jetzt eintragen und die Uhr beenden?')) return;
+            offenesSpiel = s.id; zeichne();
+          } }, s.status === 'beendet' ? '✎ Korrigieren' : '✎ Ergebnis'),
           verschiebbar ? el('button', { class: 'klein', 'data-aktion': 'hoch', 'aria-label': 'früher', disabled: i === 0, onclick: () => aendere({ ...t, spiele: verschiebe(t.spiele, s.id, i - 1) }) }, '↑') : null,
           verschiebbar ? el('button', { class: 'klein', 'data-aktion': 'runter', 'aria-label': 'später', disabled: i === t.spiele.length - 1, onclick: () => aendere({ ...t, spiele: verschiebe(t.spiele, s.id, i + 1) }) }, '↓') : null));
     }));
@@ -97,7 +101,21 @@ export function zeigePlan(wurzel, ctx, id, reiter = 'plan') {
       el('button', { class: 'gross primaer', 'data-aktion': 'pdf', onclick: () => versuche(() => ctx.dienste.pdf?.(t)) }, 'PDF erstellen und teilen'));
   }
 
+  // Leiste mit der laufenden Uhr: Restzeit sichtbar, ein Tipp führt zurück zur Uhr.
+  const laufend = el('div', { class: 'laufend-platz' });
+  function zeigeLaufend() {
+    const frisch = ctx.laden(t.id);
+    const u = frisch?.uhr;
+    const s = u && frisch.spiele.find((x) => x.id === u.spielId);
+    if (!s) { laufend.replaceChildren(); return; }
+    const r = restMs(u, ctx.jetzt());
+    laufend.replaceChildren(el('button', { class: `laufend${r === 0 ? ' abgelaufen' : ''}`, onclick: () => ctx.navigiere(`#/t/${t.id}/spiel/${s.id}`) },
+      el('span', {}, `${spielTitel(frisch, s)}: ${seitenName(frisch, s, 'heim')} – ${seitenName(frisch, s, 'gast')}`),
+      el('strong', {}, r === 0 ? 'Zeit abgelaufen ›' : `${formatiere(r)} ›`)));
+  }
+
   function zeichne() {
+    zeigeLaufend();
     const ansicht = reiter === 'tabellen' ? tabellenAnsicht() : reiter === 'ergebnis' ? ergebnisAnsicht() : planAnsicht();
     inhalt.replaceChildren(meldung, ansicht);
   }
@@ -106,6 +124,7 @@ export function zeigePlan(wurzel, ctx, id, reiter = 'plan') {
     el('header', { class: 'kopf' }, el('button', { class: 'kopf-knopf', onclick: () => ctx.navigiere('#/'), 'aria-label': 'Zurück' }, '‹'),
       el('h1', {}, t.name, el('small', {}, ` ${datumDeutsch(t.datum)}`))),
     el('nav', { class: 'reiterleiste' }, reiterKnopf('plan', 'Spielplan'), reiterKnopf('tabellen', 'Tabellen'), reiterKnopf('ergebnis', 'Ergebnis')),
-    inhalt);
+    laufend, inhalt);
   zeichne();
+  return ctx.beimTakt?.(zeigeLaufend);
 }

@@ -28,9 +28,12 @@ export function freischalten(fenster = globalThis) {
   const Klasse = fenster.AudioContext ?? fenster.webkitAudioContext;
   if (!Klasse) return null;
   kontext ??= new Klasse();
-  if (kontext.state === 'suspended') kontext.resume?.();
+  // iOS lässt den Kontext nach Anruf/Hintergrund „suspended“ oder „interrupted“ – jedes Antippen weckt ihn.
+  if (kontext.state !== 'running') Promise.resolve(kontext.resume?.()).catch(() => {});
   return kontext;
 }
+
+export const tonBereit = () => kontext?.state === 'running';
 
 export function spiele(name, lautstaerke = STANDARD_TOENE.lautstaerke, ctx = kontext) {
   if (!ctx || lautstaerke <= 0) return;
