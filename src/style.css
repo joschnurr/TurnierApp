@@ -99,3 +99,5 @@ input[type=checkbox], input[type=radio] { width: 24px; min-height: 24px; height:
 .laufend strong { font-size: 1.3rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .laufend.abgelaufen strong { color: #ff6b5e; }
 .ton-hinweis { width: 100%; margin: 8px 0; background: var(--gelb); border-color: var(--gelb); color: #000; font-weight: 700; }
+.runde-kopf { list-style: none; margin: 18px 0 4px; font-weight: 700; color: var(--gruen); border-bottom: 2px solid var(--gruen); padding-bottom: 4px; }
+.runde-formular { border: 2px solid var(--gruen); border-radius: var(--rund); padding: 8px 12px; margin: 12px 0; }

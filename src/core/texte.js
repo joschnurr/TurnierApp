@@ -5,6 +5,9 @@ const PHASEN = { vf: 'Viertelfinale', hf: 'Halbfinale', p7: 'Spiel um Platz 7', 
 
 // „Halbfinale 1“, „Gruppe A“ … – Nummer nur, wenn es die Phase mehrfach gibt.
 export function spielTitel(turnier, spiel) {
+  if (spiel.phase === 'gruppe' && turnier.modus === 'liga') {
+    return (turnier.runden?.length ?? 1) > 1 ? `Runde ${spiel.runde ?? 1}` : 'Jeder gegen jeden';
+  }
   if (spiel.phase === 'gruppe') return `Gruppe ${spiel.gruppe}`;
   const gleiche = turnier.spiele.filter((s) => s.phase === spiel.phase);
   return gleiche.length > 1 ? `${PHASEN[spiel.phase]} ${gleiche.indexOf(spiel) + 1}` : PHASEN[spiel.phase];

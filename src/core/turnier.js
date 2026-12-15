@@ -1,6 +1,8 @@
 // Turnier anlegen und bearbeiten. Jede Operation liefert ein NEUES Turnier-Objekt (der alte
 // Stand bleibt unverändert) und wirft bei unzulässigen Schritten einen Error mit deutscher Meldung.
-import { teileGruppen, gruppenSpiele } from './spielplan.js';
+import { teileGruppen, gruppenSpiele, rundenVon, rundeVonSpiel } from './spielplan.js';
+
+export { rundenVon } from './spielplan.js';
 import { koSpiele, loeseAuf } from './ko.js';
 import { neueUhr, starte, pausiere } from './uhr.js';
 
@@ -77,9 +79,9 @@ export function anpfiff(turnier, spielId, jetzt) {
     const h = loeseAuf(t, s.heim); const g = loeseAuf(t, s.gast);
     if (!h || !g) throw new Error('Die Paarung steht noch nicht fest.');
     Object.assign(s, { heimTeam: h, gastTeam: g, tore: [0, 0], status: 'laeuft' });
-    t.uhr = neueUhr(spielId, t.spielzeitSek * 1000);
+    t.uhr = neueUhr(spielId, rundeVonSpiel(t, s).spielzeitSek * 1000);
   }
-  t.uhr = starte(t.uhr ?? neueUhr(spielId, t.spielzeitSek * 1000), jetzt);
+  t.uhr = starte(t.uhr ?? neueUhr(spielId, rundeVonSpiel(t, s).spielzeitSek * 1000), jetzt);
   return t;
 }
 
@@ -166,4 +168,26 @@ export function abbrechen(turnier, spielId) {
   Object.assign(s, { status: 'offen', tore: null, neunmeter: null, heimTeam: null, gastTeam: null });
   if (t.uhr?.spielId === spielId) t.uhr = null;
   return t;
+}
+
+export const rundeFertig = (t) => t.spiele.length > 0 && t.spiele.every((s) => s.status === 'beendet');
+
+// Weitere Runde „jeder gegen jeden“ (nur in diesem Modus): gleiche Mannschaften, neu gemischte
+// Reihenfolge, Heim und Gast gegenüber der Vorrunde getauscht, eigene Spielzeit/Pause/Startzeit.
+export function neueRunde(turnier, { spielzeitSek, pauseSek, start }, zufall = Math.random) {
+  if (turnier.modus !== 'liga') throw new Error('Weitere Runden gibt es nur im Modus „Jeder gegen jeden“.');
+  if (!rundeFertig(turnier)) throw new Error('Es sind noch nicht alle Spiele beendet.');
+  if (!(spielzeitSek > 0)) throw new Error('Die Spielzeit muss größer als 0 sein.');
+  if (!(pauseSek >= 0)) throw new Error('Die Pause darf nicht negativ sein.');
+  if (!/^\d{1,2}:\d{2}$/.test(start ?? '')) throw new Error('Die Startzeit fehlt (Format hh:mm).');
+  const runden = rundenVon(turnier);
+  const nr = runden.length + 1;
+  const vorrunde = turnier.spiele.filter((s) => s.phase === 'gruppe' && (s.runde ?? 1) === nr - 1);
+  const paar = (a, b) => [a, b].sort().join('|');
+  const heimVorher = new Map(vorrunde.map((s) => [paar(s.heim.team, s.gast.team), s.heim.team]));
+  const neu = gruppenSpiele({ A: teileGruppen(turnier.gruppen.A, 1, zufall).A }).map((s) => {
+    const getauscht = heimVorher.get(paar(s.heim.team, s.gast.team)) === s.heim.team;
+    return { ...s, id: `r${nr}-${s.id}`, runde: nr, ...(getauscht ? { heim: s.gast, gast: s.heim } : {}) };
+  });
+  return { ...structuredClone(turnier), runden: [...runden, { nr, spielzeitSek, pauseSek, start }], spiele: [...structuredClone(turnier.spiele), ...neu] };
 }

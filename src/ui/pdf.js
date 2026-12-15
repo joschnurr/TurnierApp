@@ -43,14 +43,14 @@ export function erstellePdf(turnier) {
   doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.setTextColor(90);
   doc.text(`${a.datum}${a.vorlaeufig ? ' · vorläufiger Stand' : ''}`, RAND, y); doc.setTextColor(0); y += 8;
 
-  ueberschrift(a.vorlaeufig ? 'Platzierung (vorläufig)' : 'Endplatzierung');
+  ueberschrift(`${a.mehrereRunden ? 'Tageswertung – ' : ''}${a.vorlaeufig ? 'Platzierung (vorläufig)' : 'Endplatzierung'}`);
   tabelleZeichnen([{ titel: 'Platz', breite: 18, rechts: true }, { titel: 'Mannschaft', breite: 120 }],
     a.platzierung.map((p) => [`${p.rang}.`, p.name]), { fett: (w) => w[0] === '1.' });
 
   const tabSpalten = [{ titel: 'Pl.', breite: 10, rechts: true }, { titel: 'Mannschaft', breite: 72 }, ...['Sp', 'S', 'U', 'N'].map((t) => ({ titel: t, breite: 11, rechts: true })),
     { titel: 'Tore', breite: 18, rechts: true }, { titel: 'Diff', breite: 14, rechts: true }, { titel: 'Pkt', breite: 14, rechts: true }];
   for (const t of a.tabellen) {
-    ueberschrift(a.tabellen.length > 1 ? `Gruppe ${t.gruppe}` : 'Tabelle');
+    ueberschrift(t.titel);
     tabelleZeichnen(tabSpalten, t.zeilen.map((z) => [z.rang, z.name, z.sp, z.s, z.u, z.n, z.tore, z.diff, z.punkte]), { fett: (_, i) => i === 8 });
   }
 

@@ -2,8 +2,10 @@
 // Gleichen, bei Teilerfolg erneut für den Rest) → Los (turnier.los[gruppe], vom Bediener).
 // Gezählt werden nur beendete Gruppenspiele.
 
-const beendeteGruppenspiele = (turnier, gruppe) =>
-  turnier.spiele.filter((s) => s.phase === 'gruppe' && s.gruppe === gruppe && s.status === 'beendet' && s.tore);
+// runde: nur Spiele dieser Runde (fehlt = alle Runden, also die Tageswertung).
+const imFilter = (s, gruppe, runde) => s.phase === 'gruppe' && s.gruppe === gruppe && (runde === undefined || (s.runde ?? 1) === runde);
+const beendeteGruppenspiele = (turnier, gruppe, runde) =>
+  turnier.spiele.filter((s) => imFilter(s, gruppe, runde) && s.status === 'beendet' && s.tore);
 
 const teamsDes = (s) => [s.heimTeam ?? s.heim.team, s.gastTeam ?? s.gast.team];
 
@@ -48,16 +50,16 @@ function loeseGleichstand(ids, spiele, los, offen) {
   return ids;
 }
 
-export function tabelle(turnier, gruppe) {
+export function tabelle(turnier, gruppe, { runde } = {}) {
   const ids = turnier.gruppen[gruppe] ?? [];
-  const spiele = beendeteGruppenspiele(turnier, gruppe);
+  const spiele = beendeteGruppenspiele(turnier, gruppe, runde);
   const z = zaehle(ids, spiele);
   const offen = [];
   const reihenfolge = bloecke(ids, z).flatMap((block) => loeseGleichstand(block, spiele, turnier.los?.[gruppe], offen));
   return { zeilen: reihenfolge.map((id, i) => ({ ...z.get(id), rang: i + 1 })), offen };
 }
 
-export function gruppeFertig(turnier, gruppe) {
-  const spiele = turnier.spiele.filter((s) => s.phase === 'gruppe' && s.gruppe === gruppe);
+export function gruppeFertig(turnier, gruppe, { runde } = {}) {
+  const spiele = turnier.spiele.filter((s) => imFilter(s, gruppe, runde));
   return spiele.length > 0 && spiele.every((s) => s.status === 'beendet');
 }

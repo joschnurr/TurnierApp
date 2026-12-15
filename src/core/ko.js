@@ -56,8 +56,9 @@ export function verlierer(spiel) {
 export function loeseAuf(turnier, ref) {
   if ('team' in ref) return ref.team;
   if ('gruppe' in ref) {
-    if (!gruppeFertig(turnier, ref.gruppe)) return null;
-    const t = tabelle(turnier, ref.gruppe);
+    // K.-o.-Spiele gibt es nur in Runde 1; spätere Runden ändern ihre Paarungen nicht.
+    if (!gruppeFertig(turnier, ref.gruppe, { runde: 1 })) return null;
+    const t = tabelle(turnier, ref.gruppe, { runde: 1 });
     if (t.offen.length) return null;
     return t.zeilen[ref.rang - 1]?.teamId ?? null;
   }

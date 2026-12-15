@@ -7,9 +7,11 @@ und funktioniert danach offline – die Daten bleiben auf dem Gerät.
 **App:** https://joschnurr.github.io/TurnierApp/
 
 ## Was sie kann
-- 3–16 Mannschaften; jeder gegen jeden (optional mit Finale) oder Gruppen (2 oder 4) mit
+- 3–16 Mannschaften (Vorgabe: Blau, Grün, Weiß, Rot); jeder gegen jeden (optional mit Finale) oder Gruppen (2 oder 4) mit
   Halbfinale/Viertelfinale, Spiel um Platz 3 und Finale, bei 2 Gruppen auch Spiele um Platz 5 und 7.
 - Spielplan mit Anstoßzeiten; keine Mannschaft spielt zweimal direkt hintereinander, wo es geht.
+- Bei jeder gegen jeden: nach dem letzten Spiel weitere Runden mit eigener Spielzeit, dazu eine
+  Tageswertung über alle Runden (auch im PDF).
 - Uhr im Vollbild, Spielzeit frei (z. B. 7:00), Endsignal (Pfiff, Hupe, Gong) und Countdown-Ton
   für die letzten x Sekunden; der Bildschirm bleibt an.
 - Tabelle: Punkte, Tordifferenz, Tore, direkter Vergleich, Los. Unentschieden im K.-o.-Spiel →

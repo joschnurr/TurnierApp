@@ -1,9 +1,9 @@
 // Turnieransicht mit drei Reitern: Spielplan, Tabellen, Ergebnis.
-import { anstosszeiten, verschiebe } from '../core/spielplan.js';
+import { anstosszeiten, verschiebe, rundenVon, rundeDes, uhrzeit } from '../core/spielplan.js';
 import { tabelle, gruppeFertig } from '../core/tabelle.js';
 import { konflikt, endplatzierung } from '../core/ko.js';
-import { setzeErgebnis, setzeLos } from '../core/turnier.js';
-import { datumDeutsch } from './dom.js';
+import { setzeErgebnis, setzeLos, neueRunde, rundeFertig } from '../core/turnier.js';
+import { datumDeutsch, mmss, sekAus } from './dom.js';
 import { restMs, formatiere } from '../core/uhr.js';
 import { spielTitel, teamName, seitenName, ergebnisText } from '../core/texte.js';
 
@@ -15,6 +15,7 @@ export function zeigePlan(wurzel, ctx, id, reiter = 'plan') {
   if (!t) { ctx.navigiere('#/'); return; }
   let offenesSpiel = null; // Spiel-ID mit offener Ergebnis-Eingabe
   let losGruppe = null; let losFolge = [];
+  let rundeFormular = false;
   const inhalt = el('section', { class: 'inhalt' });
   const meldung = el('div', { class: 'fehler', role: 'alert' });
 
@@ -41,62 +42,108 @@ export function zeigePlan(wurzel, ctx, id, reiter = 'plan') {
         }) }, 'Speichern')));
   }
 
+  // Formular für die nächste Runde: Spielzeit/Pause wie zuletzt, Start direkt nach dem letzten Spiel.
+  function rundeAnlegen() {
+    const runden = rundenVon(t);
+    const letzte = runden[runden.length - 1];
+    const zeiten = anstosszeiten(t);
+    const [h, m] = zeiten.get(t.spiele[t.spiele.length - 1].id).split(':').map(Number);
+    const vorschlag = uhrzeit((h * 60 + m) * 60 + letzte.spielzeitSek + letzte.pauseSek);
+    if (!rundeFormular) {
+      return el('button', { class: 'gross primaer', 'data-aktion': 'naechste-runde', onclick: () => { rundeFormular = true; zeichne(); } }, `+ Nächste Runde (Runde ${runden.length + 1})`);
+    }
+    const feld = (label, eingabe) => el('label', { class: 'feld' }, el('span', {}, label), eingabe);
+    const spielzeit = el('input', { id: 'r-spielzeit', value: mmss(letzte.spielzeitSek), inputmode: 'numeric' });
+    const pause = el('input', { id: 'r-pause', value: mmss(letzte.pauseSek), inputmode: 'numeric' });
+    const start = el('input', { id: 'r-start', type: 'time', value: vorschlag });
+    return el('div', { class: 'runde-formular formular' },
+      el('h2', {}, `Runde ${runden.length + 1} – jeder gegen jeden`),
+      el('div', { class: 'zeile' }, feld('Spielzeit (mm:ss)', spielzeit), feld('Pause (mm:ss)', pause)), feld('Anstoß', start),
+      el('div', { class: 'knopfreihe' },
+        el('button', { onclick: () => { rundeFormular = false; zeichne(); } }, 'Abbrechen'),
+        el('button', { class: 'primaer', 'data-aktion': 'runde-anlegen', onclick: () => versuche(() => {
+          const sz = sekAus(spielzeit.value); const ps = sekAus(pause.value);
+          if (Number.isNaN(sz) || Number.isNaN(ps)) throw new Error('Spielzeit und Pause bitte als mm:ss eingeben.');
+          const neu = neueRunde(t, { spielzeitSek: sz, pauseSek: ps, start: start.value }, ctx.fenster.Math?.random ?? Math.random);
+          rundeFormular = false;
+          aendere(neu);
+        }) }, 'Runde anlegen')));
+  }
+
   function planAnsicht() {
     const zeiten = anstosszeiten(t);
-    return el('ol', { class: 'spielplan' }, t.spiele.map((s, i) => {
-      const k = konflikt(t, s);
-      const verschiebbar = s.status === 'offen';
-      return el('li', { class: `spiel ${s.status}${k ? ' konflikt' : ''}${t.uhr?.spielId === s.id ? ' aktuell' : ''}`, 'data-spiel': s.id },
-        el('div', { class: 'spiel-kopf' }, el('span', { class: 'zeit' }, zeiten.get(s.id)), el('span', { class: 'phase' }, spielTitel(t, s))),
-        el('div', { class: 'paarung' },
-          el('span', { class: 'heim' }, seitenName(t, s, 'heim')),
-          el('span', { class: 'stand' }, ergebnisText(s) || '–'),
-          el('span', { class: 'gast' }, seitenName(t, s, 'gast'))),
-        k ? el('p', { class: 'hinweis' }, 'Die Paarung passt nicht mehr zu den korrigierten Ergebnissen – bitte prüfen.') : null,
-        offenesSpiel === s.id ? ergebnisEingabe(s) : el('div', { class: 'knopfreihe' },
-          s.status !== 'beendet' ? el('button', { class: 'primaer', 'data-aktion': 'uhr', onclick: () => ctx.navigiere(`#/t/${t.id}/spiel/${s.id}`) }, s.status === 'laeuft' ? '▶ Zur Uhr' : '▶ Anpfiff') : null,
-          el('button', { 'data-aktion': 'korrigieren', onclick: () => {
-            if (s.status === 'laeuft' && !ctx.fenster.confirm('Das Spiel läuft noch. Ergebnis jetzt eintragen und die Uhr beenden?')) return;
-            offenesSpiel = s.id; zeichne();
-          } }, s.status === 'beendet' ? '✎ Korrigieren' : '✎ Ergebnis'),
-          verschiebbar ? el('button', { class: 'klein', 'data-aktion': 'hoch', 'aria-label': 'früher', disabled: i === 0, onclick: () => aendere({ ...t, spiele: verschiebe(t.spiele, s.id, i - 1) }) }, '↑') : null,
-          verschiebbar ? el('button', { class: 'klein', 'data-aktion': 'runter', 'aria-label': 'später', disabled: i === t.spiele.length - 1, onclick: () => aendere({ ...t, spiele: verschiebe(t.spiele, s.id, i + 1) }) }, '↓') : null));
+    const runden = rundenVon(t);
+    const liste = el('ol', { class: 'spielplan' }, t.spiele.flatMap((s, i) => {
+      const kopf = runden.length > 1 && (i === 0 || rundeDes(t.spiele[i - 1]) !== rundeDes(s))
+        ? [el('li', { class: 'runde-kopf' }, `Runde ${rundeDes(s)} · ${mmss(runden[rundeDes(s) - 1].spielzeitSek)} min`)] : [];
+      const gleicheRunde = (j) => t.spiele[j] && rundeDes(t.spiele[j]) === rundeDes(s);
+      return [...kopf, spielZeile(s, i, zeiten, gleicheRunde)];
     }));
+    return el('div', {}, liste, t.modus === 'liga' && rundeFertig(t) ? rundeAnlegen() : null);
+  }
+
+  function spielZeile(s, i, zeiten, gleicheRunde) {
+    const k = konflikt(t, s);
+    const verschiebbar = s.status === 'offen';
+    return el('li', { class: `spiel ${s.status}${k ? ' konflikt' : ''}${t.uhr?.spielId === s.id ? ' aktuell' : ''}`, 'data-spiel': s.id },
+      el('div', { class: 'spiel-kopf' }, el('span', { class: 'zeit' }, zeiten.get(s.id)), el('span', { class: 'phase' }, spielTitel(t, s))),
+      el('div', { class: 'paarung' },
+        el('span', { class: 'heim' }, seitenName(t, s, 'heim')),
+        el('span', { class: 'stand' }, ergebnisText(s) || '–'),
+        el('span', { class: 'gast' }, seitenName(t, s, 'gast'))),
+      k ? el('p', { class: 'hinweis' }, 'Die Paarung passt nicht mehr zu den korrigierten Ergebnissen – bitte prüfen.') : null,
+      offenesSpiel === s.id ? ergebnisEingabe(s) : el('div', { class: 'knopfreihe' },
+        s.status !== 'beendet' ? el('button', { class: 'primaer', 'data-aktion': 'uhr', onclick: () => ctx.navigiere(`#/t/${t.id}/spiel/${s.id}`) }, s.status === 'laeuft' ? '▶ Zur Uhr' : '▶ Anpfiff') : null,
+        el('button', { 'data-aktion': 'korrigieren', onclick: () => {
+          if (s.status === 'laeuft' && !ctx.fenster.confirm('Das Spiel läuft noch. Ergebnis jetzt eintragen und die Uhr beenden?')) return;
+          offenesSpiel = s.id; zeichne();
+        } }, s.status === 'beendet' ? '✎ Korrigieren' : '✎ Ergebnis'),
+        verschiebbar ? el('button', { class: 'klein', 'data-aktion': 'hoch', 'aria-label': 'früher', disabled: !gleicheRunde(i - 1), onclick: () => aendere({ ...t, spiele: verschiebe(t.spiele, s.id, i - 1) }) }, '↑') : null,
+        verschiebbar ? el('button', { class: 'klein', 'data-aktion': 'runter', 'aria-label': 'später', disabled: !gleicheRunde(i + 1), onclick: () => aendere({ ...t, spiele: verschiebe(t.spiele, s.id, i + 1) }) }, '↓') : null));
   }
 
   function tabellenAnsicht() {
-    return el('div', {}, Object.keys(t.gruppen).map((g) => {
-      const tab = tabelle(t, g);
-      const fertig = gruppeFertig(t, g);
-      const losTeams = tab.offen.flat();
-      return el('div', { class: 'gruppe', 'data-gruppe': g },
-        el('h2', {}, Object.keys(t.gruppen).length > 1 ? `Gruppe ${g}` : 'Tabelle', fertig ? '' : el('small', {}, ' (läuft)')),
-        el('table', { class: 'tabelle' },
-          el('thead', {}, el('tr', {}, ['Pl.', 'Mannschaft', 'Sp', 'S', 'U', 'N', 'Tore', 'Diff', 'Pkt'].map((x) => el('th', {}, x)))),
-          el('tbody', {}, tab.zeilen.map((z) => el('tr', {},
-            el('td', {}, String(z.rang)), el('td', {}, teamName(t, z.teamId)),
-            [z.sp, z.s, z.u, z.n, `${z.tore}:${z.gegen}`, z.diff > 0 ? `+${z.diff}` : z.diff, z.punkte].map((x) => el('td', {}, String(x))))))),
-        fertig && losTeams.length && losGruppe !== g
-          ? el('button', { class: 'gross', 'data-aktion': 'los', onclick: () => { losGruppe = g; losFolge = []; zeichne(); } }, `Gleichstand: ${losTeams.map((x) => teamName(t, x)).join(', ')} – Los entscheiden`)
-          : null,
-        losGruppe === g ? el('div', { class: 'los' },
-          el('p', {}, 'Mannschaften in der ausgelosten Reihenfolge antippen:'),
-          el('div', { class: 'knopfreihe' }, losTeams.filter((x) => !losFolge.includes(x)).map((x) => el('button', { 'data-los-team': x, onclick: () => {
-            losFolge.push(x);
-            if (losFolge.length === losTeams.length) {
-              const rest = (t.los[g] ?? []).filter((y) => !losTeams.includes(y));
-              losGruppe = null;
-              aendere(setzeLos(t, g, [...losFolge, ...rest]));
-            } else zeichne();
-          } }, teamName(t, x)))),
-          losFolge.length ? el('p', {}, `Bisher: ${losFolge.map((x) => teamName(t, x)).join(' → ')}`) : null) : null);
-    }));
+    const runden = rundenVon(t);
+    if (runden.length > 1) {
+      return el('div', {},
+        tabellenBlock('A', 'Tageswertung', { 'data-runde': 'gesamt' }, true),
+        runden.map((r) => tabellenBlock('A', `Runde ${r.nr} · ${mmss(r.spielzeitSek)} min`, { 'data-runde': String(r.nr) }, false, r.nr)));
+    }
+    return el('div', {}, Object.keys(t.gruppen).map((g) => tabellenBlock(g, Object.keys(t.gruppen).length > 1 ? `Gruppe ${g}` : 'Tabelle', {}, true)));
+  }
+
+  // Eine Tabelle; das Los gibt es nur in der maßgeblichen (Gruppe bzw. Tageswertung).
+  function tabellenBlock(g, titel, attrs, mitLos, runde) {
+    const tab = tabelle(t, g, { runde });
+    const fertig = gruppeFertig(t, g, { runde });
+    const losTeams = mitLos ? tab.offen.flat() : [];
+    return el('div', { class: 'gruppe', 'data-gruppe': mitLos ? g : null, ...attrs },
+      el('h2', {}, titel, fertig ? '' : el('small', {}, ' (läuft)')),
+      el('table', { class: 'tabelle' },
+        el('thead', {}, el('tr', {}, ['Pl.', 'Mannschaft', 'Sp', 'S', 'U', 'N', 'Tore', 'Diff', 'Pkt'].map((x) => el('th', {}, x)))),
+        el('tbody', {}, tab.zeilen.map((z) => el('tr', {},
+          el('td', {}, String(z.rang)), el('td', {}, teamName(t, z.teamId)),
+          [z.sp, z.s, z.u, z.n, `${z.tore}:${z.gegen}`, z.diff > 0 ? `+${z.diff}` : z.diff, z.punkte].map((x) => el('td', {}, String(x))))))),
+      fertig && losTeams.length && losGruppe !== g
+        ? el('button', { class: 'gross', 'data-aktion': 'los', onclick: () => { losGruppe = g; losFolge = []; zeichne(); } }, `Gleichstand: ${losTeams.map((x) => teamName(t, x)).join(', ')} – Los entscheiden`)
+        : null,
+      losGruppe === g ? el('div', { class: 'los' },
+        el('p', {}, 'Mannschaften in der ausgelosten Reihenfolge antippen:'),
+        el('div', { class: 'knopfreihe' }, losTeams.filter((x) => !losFolge.includes(x)).map((x) => el('button', { 'data-los-team': x, onclick: () => {
+          losFolge.push(x);
+          if (losFolge.length === losTeams.length) {
+            const rest = (t.los[g] ?? []).filter((y) => !losTeams.includes(y));
+            losGruppe = null;
+            aendere(setzeLos(t, g, [...losFolge, ...rest]));
+          } else zeichne();
+        } }, teamName(t, x)))),
+        losFolge.length ? el('p', {}, `Bisher: ${losFolge.map((x) => teamName(t, x)).join(' → ')}`) : null) : null);
   }
 
   function ergebnisAnsicht() {
     const fertig = t.spiele.every((s) => s.status === 'beendet');
     return el('div', {},
-      el('h2', {}, fertig ? 'Endplatzierung' : 'Platzierung (vorläufig)'),
+      el('h2', {}, `${rundenVon(t).length > 1 ? 'Tageswertung: ' : ''}${fertig ? 'Endplatzierung' : 'Platzierung (vorläufig)'}`),
       el('ol', { class: 'platzierung' }, endplatzierung(t).map((p) => el('li', { value: String(p.rang) }, teamName(t, p.teamId)))),
       el('button', { class: 'gross primaer', 'data-aktion': 'pdf', onclick: () => versuche(() => ctx.dienste.pdf?.(t)) }, 'PDF erstellen und teilen'));
   }

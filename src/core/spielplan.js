@@ -75,12 +75,26 @@ export function gruppenSpiele(gruppen) {
   }));
 }
 
+// Runden eines Turniers (weitere Durchgänge „jeder gegen jeden“ mit eigener Spielzeit).
+// Ältere Turniere ohne runden-Feld haben genau eine Runde aus den Turnierfeldern.
+export function rundenVon(turnier) {
+  return turnier.runden?.length ? turnier.runden
+    : [{ nr: 1, spielzeitSek: turnier.spielzeitSek, pauseSek: turnier.pauseSek, start: turnier.start }];
+}
+export const rundeDes = (spiel) => spiel.runde ?? 1;
+export const rundeVonSpiel = (turnier, spiel) => rundenVon(turnier)[rundeDes(spiel) - 1] ?? rundenVon(turnier)[0];
+
+const minuten = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
+export const uhrzeit = (sek) => { const min = Math.floor(sek / 60) % (24 * 60); return `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`; };
+
+// Anstoßzeit je Spiel: Startzeit der Runde + Position in der Runde × (Spielzeit + Pause).
 export function anstosszeiten(turnier) {
-  const [h, m] = turnier.start.split(':').map(Number);
-  const takt = turnier.spielzeitSek + turnier.pauseSek;
-  return new Map(turnier.spiele.map((s, i) => {
-    const min = Math.floor((h * 3600 + m * 60 + i * takt) / 60) % (24 * 60);
-    return [s.id, `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`];
+  const zaehler = new Map();
+  return new Map(turnier.spiele.map((s) => {
+    const r = rundeVonSpiel(turnier, s);
+    const i = zaehler.get(r.nr) ?? 0;
+    zaehler.set(r.nr, i + 1);
+    return [s.id, uhrzeit(minuten(r.start) * 60 + i * (r.spielzeitSek + r.pauseSek))];
   }));
 }
 

@@ -2,6 +2,7 @@
 import { restMs, abgelaufen, laeuft, formatiere } from '../core/uhr.js';
 import { anpfiff, pause, tor, abpfiff, abbrechen } from '../core/turnier.js';
 import { loeseAuf } from '../core/ko.js';
+import { rundeVonSpiel } from '../core/spielplan.js';
 import { ladeToene } from './toene.js';
 import { spielTitel, seitenName } from './plan.js';
 
@@ -12,7 +13,7 @@ export function zeigeUhr(wurzel, ctx, id, sid) {
   if (!t || !spiel()) { ctx.navigiere(t ? `#/t/${id}` : '#/'); return; }
   const toene = ladeToene(ctx.storage);
   const uhrVon = () => (t.uhr?.spielId === sid ? t.uhr : null);
-  const rest = () => (uhrVon() ? restMs(uhrVon(), ctx.jetzt()) : spiel().status === 'beendet' ? 0 : t.spielzeitSek * 1000);
+  const rest = () => (uhrVon() ? restMs(uhrVon(), ctx.jetzt()) : spiel().status === 'beendet' ? 0 : rundeVonSpiel(t, spiel()).spielzeitSek * 1000);
   let letzteAnzeige = null;
 
   const anzeige = el('div', { id: 'restzeit', class: 'restzeit', 'aria-live': 'off' });
