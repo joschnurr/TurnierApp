@@ -6,3 +6,4 @@ export const spiel = (h, g, tore, extra = {}) => ({
 });
 export const turnierMit = (spiele, gruppen = { A: [...new Set(spiele.flatMap((s) => [s.heim.team, s.gast.team]))] }, los = {}) =>
   ({ gruppen, spiele, los });
+export const fakeStorage = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
