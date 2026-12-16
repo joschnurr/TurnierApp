@@ -7,6 +7,7 @@ import { datumDeutsch, mmss, sekAus } from './dom.js';
 import { restMs, formatiere } from '../core/uhr.js';
 import { spielTitel, teamName, seitenName, ergebnisText, teamHex, seitenTeam } from '../core/texte.js';
 import { trikotEl } from './trikot.js';
+import { zeitwahl } from './zeitwahl.js';
 import { koBaum } from '../core/ko-baum.js';
 
 export { spielTitel, teamName, platzhalter, seitenName, ergebnisText } from '../core/texte.js';
@@ -57,12 +58,13 @@ export function zeigePlan(wurzel, ctx, id, reiter = 'plan') {
       return el('button', { class: 'gross primaer', 'data-aktion': 'naechste-runde', onclick: () => { rundeFormular = true; zeichne(); } }, `+ Nächste Runde (Runde ${runden.length + 1})`);
     }
     const feld = (label, eingabe) => el('label', { class: 'feld' }, el('span', {}, label), eingabe);
-    const spielzeit = el('input', { id: 'r-spielzeit', value: mmss(letzte.spielzeitSek), inputmode: 'numeric' });
-    const pause = el('input', { id: 'r-pause', value: mmss(letzte.pauseSek), inputmode: 'numeric' });
+    const spielzeitWahl = zeitwahl(ctx, { id: 'r-spielzeit', name: 'Spielzeit', sek: letzte.spielzeitSek, min: 30, vorschlaege: [5, 6, 7, 8, 10, 12] });
+    const pauseWahl = zeitwahl(ctx, { id: 'r-pause', name: 'Pause', sek: letzte.pauseSek, min: 0, vorschlaege: [0, 1, 2, 3, 5] });
+    const spielzeit = spielzeitWahl.eingabe; const pause = pauseWahl.eingabe;
     const start = el('input', { id: 'r-start', type: 'time', value: vorschlag });
     return el('div', { class: 'runde-formular formular' },
       el('h2', {}, `Runde ${runden.length + 1} – jeder gegen jeden`),
-      el('div', { class: 'zeile' }, feld('Spielzeit (mm:ss)', spielzeit), feld('Pause (mm:ss)', pause)), feld('Anstoß', start),
+      feld('Spielzeit je Spiel', spielzeitWahl), feld('Pause zwischen den Spielen', pauseWahl), feld('Anstoß', start),
       el('div', { class: 'knopfreihe' },
         el('button', { onclick: () => { rundeFormular = false; zeichne(); } }, 'Abbrechen'),
         el('button', { class: 'primaer', 'data-aktion': 'runde-anlegen', onclick: () => versuche(() => {

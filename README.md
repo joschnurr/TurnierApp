@@ -1,3 +1,5 @@
+<img src="logo/logo.svg" alt="TurnierApp-Logo" width="96" align="right">
+
 # TurnierApp
 
 Fußballturniere am Handy ausrichten: Spielplan, Uhr mit Tönen, Tabellen, K.-o.-Runde und

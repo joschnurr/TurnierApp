@@ -1,6 +1,7 @@
 // Turnier einrichten: Einstellungen, Mannschaften, Modus, Auslosung.
 import { neuesTurnier, pruefeEinstellungen, einstellungenVon, bearbeite } from '../core/turnier.js';
 import { sekAus, mmss, heuteLokal } from './dom.js';
+import { zeitwahl } from './zeitwahl.js';
 import { platzierungsText } from '../core/ko.js';
 import { FARBEN, farbeVon } from '../core/farben.js';
 import { trikotEl } from './trikot.js';
@@ -34,8 +35,9 @@ export function zeigeEinrichten(wurzel, ctx, id) {
   const name = el('input', { id: 'f-name', value: v?.name ?? 'Turnier', autocomplete: 'off' });
   const datum = el('input', { id: 'f-datum', type: 'date', value: v?.datum ?? heute });
   const start = el('input', { id: 'f-start', type: 'time', value: v?.start ?? '10:00' });
-  const spielzeit = el('input', { id: 'f-spielzeit', value: v ? mmss(v.spielzeitSek) : '7:00', inputmode: 'numeric' });
-  const pause = el('input', { id: 'f-pause', value: v ? mmss(v.pauseSek) : '2:00', inputmode: 'numeric' });
+  const spielzeitWahl = zeitwahl(ctx, { id: 'f-spielzeit', name: 'Spielzeit', sek: v ? v.spielzeitSek : 420, min: 30, vorschlaege: [5, 6, 7, 8, 10, 12] });
+  const pauseWahl = zeitwahl(ctx, { id: 'f-pause', name: 'Pause', sek: v ? v.pauseSek : 120, min: 0, vorschlaege: [0, 1, 2, 3, 5] });
+  const spielzeit = spielzeitWahl.eingabe; const pause = pauseWahl.eingabe;
   const gruppenOption = el('option', { value: 'gruppen-ko' }, 'Gruppen + K.-o.-Runde');
   const modus = el('select', { id: 'f-modus' }, el('option', { value: 'liga' }, 'Jeder gegen jeden'), gruppenOption);
   const vierGruppen = el('option', { value: '4' }, '4 Gruppen');
@@ -130,7 +132,7 @@ export function zeigeEinrichten(wurzel, ctx, id) {
     el('header', { class: 'kopf' }, el('button', { class: 'kopf-knopf', onclick: () => ctx.navigiere('#/'), 'aria-label': 'Zurück' }, '‹'), el('h1', {}, vorlage ? 'Turnier bearbeiten' : 'Neues Turnier')),
     el('section', { class: 'inhalt formular' },
       feld('Name', name), el('div', { class: 'zeile' }, feld('Datum', datum), feld('Anstoß', start)),
-      el('div', { class: 'zeile' }, feld('Spielzeit (mm:ss)', spielzeit), feld('Pause (mm:ss)', pause)),
+      feld('Spielzeit je Spiel', spielzeitWahl), feld('Pause zwischen den Spielen', pauseWahl),
       feld('Modus', modus), gruppenZeile, platzZeile, finaleZeile, auslosungZeile,
       el('h2', {}, 'Mannschaften'), teamListe,
       el('button', { 'data-aktion': 'team-plus', onclick: () => { zustand.teams.push({ name: '', farbe: FARBEN.find((f) => !zustand.teams.some((t) => t.farbe === f.id))?.id ?? null, gruppe: 'A' }); zeichneTeams(); } }, '+ Mannschaft'),

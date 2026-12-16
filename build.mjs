@@ -38,8 +38,10 @@ export async function build(ziel = join(wurzel, 'dist')) {
   // Installierbar und offline: Manifest, Icons, Service Worker mit eigenem Cache je Build.
   copyFileSync(join(wurzel, 'src', 'manifest.webmanifest'), join(ziel, 'manifest.webmanifest'));
   mkdirSync(join(ziel, 'icons'), { recursive: true });
-  const icons = ['icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+  const icons = ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
   for (const i of icons) copyFileSync(join(wurzel, 'icons', i), join(ziel, 'icons', i));
+  copyFileSync(join(wurzel, 'logo', 'logo.svg'), join(ziel, 'icons', 'logo.svg'));
+  icons.push('logo.svg');
   const dateien = ['./', 'index.html', 'manifest.webmanifest', ...icons.map((i) => `icons/${i}`)];
   const cache = `turnierapp-${s.version}-${(s.commit || s.datum || 'lokal').replace(/[^\w.-]/g, '')}-${Date.now().toString(36)}`;
   const sw = readFileSync(join(wurzel, 'src', 'sw.js'), 'utf8').replace('__CACHE__', cache).replace('__DATEIEN__', JSON.stringify(dateien));
