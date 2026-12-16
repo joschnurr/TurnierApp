@@ -231,10 +231,21 @@ export function zeichneSiegerbild(c, daten) {
   ball(c, BREITE / 2, 385, 34);
 
   // Zeilen: bis 8 Mannschaften volle Höhe, darüber schmaler
-  const oben = 450; const platz = 640; const n = Math.max(1, daten.zeilen.length);
+  // Platz für die Siebenmeter-Hinweise unter der Tabelle abziehen
+  const hinweise = daten.hinweise ?? [];
+  const hinweisHoehe = hinweise.length ? 14 + hinweise.length * 40 : 0;
+  const oben = 450; const platz = 640 - hinweisHoehe; const n = Math.max(1, daten.zeilen.length);
   const abstand = n > 8 ? 8 : 20; const h = Math.min(132, (platz - abstand * (n - 1)) / n);
   const start = oben + (platz - (n * h + (n - 1) * abstand)) / 2;
   daten.zeilen.forEach((z, i) => zeile(c, z, start + i * (h + abstand), h));
+  if (hinweise.length) {
+    c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = GOLD[0];
+    c.shadowColor = 'rgba(0,0,0,0.8)'; c.shadowBlur = 8;
+    hinweise.forEach((text, i) => {
+      c.fillText(passendeSchrift(c, text, 34, 900, 'italic 800'), BREITE / 2, oben + platz + 34 + i * 40);
+    });
+    c.restore();
+  }
 
   banner(c, daten.vorlaeufig ? 'Zwischenstand' : daten.sieger ? `Glückwunsch an ${daten.sieger}!` : 'Starkes Turnier!');
   ball(c, BREITE - 90, HOEHE - 62, 68);

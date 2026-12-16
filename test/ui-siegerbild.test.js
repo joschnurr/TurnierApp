@@ -76,3 +76,9 @@ test('PDF mit Siegerbild als erste Seite', async () => {
   assert.match(mit, /\/Count 3/);
   assert.match(mit, /\/Subtype \/Image/);
 });
+
+test('Siegerbild zeichnet die Siebenmeter-Zeile', () => {
+  const c = aufzeichnung();
+  zeichneSiegerbild(c, daten({ hinweise: ['Rot vor Grün nach Siebenmeterschießen 4:3'] }));
+  assert.ok(c.texte.some((x) => x.includes('Rot vor Grün nach Siebenmeterschießen 4:3')));
+});

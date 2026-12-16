@@ -90,3 +90,11 @@ test('Oberfläche: Uhr und Korrektur sprechen von Siebenmeter', async () => {
     assert.doesNotMatch(readFileSync(new URL(`../${datei}`, import.meta.url), 'utf8'), /[Nn]eunmeter/, datei);
   }
 });
+
+test('Siegerbild nennt die Entscheidung per Siebenmeter', async () => {
+  const { siegerbildDaten } = await import('../src/core/siegerbild-daten.js');
+  let t = mitGleichstand(true);
+  assert.deepEqual(siegerbildDaten(t).hinweise, []);
+  t = setzeSiebenmeter(t, 'A', [id(t, 'Grün'), id(t, 'Rot')], [3, 4]);
+  assert.deepEqual(siegerbildDaten(t).hinweise, ['Rot vor Grün nach Siebenmeterschießen 4:3']);
+});

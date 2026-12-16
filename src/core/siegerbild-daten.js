@@ -22,5 +22,10 @@ export function siegerbildDaten(turnier) {
     vorlaeufig: !turnier.spiele.every((s) => s.status === 'beendet'),
     zeilen,
     sieger: erste.length === 1 ? erste[0].name : null,
+    // „Rot vor Grün nach Siebenmeterschießen 4:3“ – Sieger zuerst, höhere Trefferzahl zuerst
+    hinweise: (turnier.entscheidungen ?? []).map((e) => {
+      const [a, b] = e.tore[0] > e.tore[1] ? [0, 1] : [1, 0];
+      return `${team(e.teams[a])?.name ?? '?'} vor ${team(e.teams[b])?.name ?? '?'} nach Siebenmeterschießen ${e.tore[a]}:${e.tore[b]}`;
+    }),
   };
 }
