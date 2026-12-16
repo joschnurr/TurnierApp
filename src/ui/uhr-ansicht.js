@@ -47,10 +47,15 @@ export function zeigeUhr(wurzel, ctx, id, sid) {
     rahmen.classList.toggle('abgelaufen', Boolean(ende));
     rahmen.classList.toggle('pausiert', Boolean(uhrVon() && !laeuft(uhrVon()) && !ende));
     const tore = s.tore ?? [0, 0];
-    stand.replaceChildren(
-      el('div', { class: 'seite' }, el('div', { class: 'name' }, seitenTeam(t, s, 'heim') ? trikotEl(ctx.doc, teamHex(t, seitenTeam(t, s, 'heim')), 44) : null, seitenName(t, s, 'heim')), s.status === 'laeuft' ? el('div', { class: 'tor-knoepfe' }, torKnopf('heim', -1), torKnopf('heim', 1)) : null),
-      el('div', { class: 'tore' }, `${tore[0]} : ${tore[1]}`),
-      el('div', { class: 'seite' }, el('div', { class: 'name' }, seitenTeam(t, s, 'gast') ? trikotEl(ctx.doc, teamHex(t, seitenTeam(t, s, 'gast')), 44) : null, seitenName(t, s, 'gast')), s.status === 'laeuft' ? el('div', { class: 'tor-knoepfe' }, torKnopf('gast', -1), torKnopf('gast', 1)) : null));
+    // Je Mannschaft eine Spalte: Trikot, Name, Torzahl, +/-; in der Mitte nur der Doppelpunkt.
+    const seite = (x, i) => {
+      const id = seitenTeam(t, s, x);
+      return el('div', { class: 'seite' },
+        el('div', { class: 'name' }, id ? trikotEl(ctx.doc, teamHex(t, id), 44) : null, seitenName(t, s, x)),
+        el('div', { class: 'tore-zahl' }, String(tore[i])),
+        s.status === 'laeuft' ? el('div', { class: 'tor-knoepfe' }, torKnopf(x, -1), torKnopf(x, 1)) : null);
+    };
+    stand.replaceChildren(seite('heim', 0), el('div', { class: 'trenner' }, ':'), seite('gast', 1));
     siebenmeter.hidden = !(s.status === 'laeuft' && s.phase !== 'gruppe' && tore[0] === tore[1]);
     const anderes = t.uhr && t.uhr.spielId !== sid;
     const start = (text) => el('button', { class: 'gross primaer', 'data-aktion': 'start', onclick: () => versuche(() => {

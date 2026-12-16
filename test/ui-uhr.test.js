@@ -43,7 +43,15 @@ test('Tore zählen sofort und werden gespeichert, nie unter 0', () => {
   s.klick('[data-aktion="tor-heim-plus"]'); s.klick('[data-aktion="tor-heim-plus"]');
   s.klick('[data-aktion="tor-gast-minus"]');
   assert.deepEqual(gespeichert(s).spiele[0].tore, [2, 0]);
-  assert.match(s.$('.spielstand').textContent, /2\s*:\s*0/);
+  // jede Torzahl steht in der Spalte ihrer Mannschaft, unter Trikot und Namen
+  const seiten = s.$$('.spielstand .seite');
+  assert.equal(seiten.length, 2);
+  assert.deepEqual(seiten.map((x) => x.querySelector('.tore-zahl').textContent), ['2', '0']);
+  for (const x of seiten) {
+    const kinder = [...x.children].map((k) => k.className);
+    assert.ok(kinder.indexOf('name') < kinder.indexOf('tore-zahl') && kinder.indexOf('tore-zahl') < kinder.indexOf('tor-knoepfe'), kinder.join());
+  }
+  assert.equal(s.$('.spielstand .trenner').textContent, ':');
 });
 
 test('Neuladen mitten im Spiel zeigt die richtige Restzeit, kein nachgeholter Ton', () => {

@@ -97,9 +97,13 @@ input[type=checkbox], input[type=radio] { width: 24px; min-height: 24px; height:
 .uhr.pausiert .restzeit { color: var(--gelb); }
 .uhr.abgelaufen .restzeit { color: #ff6b5e; animation: blinken 1s steps(2, start) infinite; }
 @keyframes blinken { to { visibility: hidden; } }
-.spielstand { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+.spielstand { display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 4px; }
+.spielstand .seite { display: flex; flex-direction: column; align-items: center; min-width: 0; }
 .spielstand .name { font-size: 1.15rem; font-weight: 700; text-align: center; overflow-wrap: anywhere; }
-.spielstand .tore { font-size: min(16vw, 4.5rem); font-weight: 800; font-variant-numeric: tabular-nums; }
+.spielstand .tore-zahl { font-size: min(20vw, 5rem); font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.spielstand .name { min-height: 80px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+/* Doppelpunkt auf Höhe der Torzahlen: gleiche Schrift, gleiche Zeilenhöhe, unter dem Namensblock */
+.spielstand .trenner { margin-top: 80px; font-size: min(20vw, 5rem); font-weight: 800; line-height: 1.1; }
 .tor-knoepfe { display: flex; gap: 8px; justify-content: center; margin-top: 8px; }
 .tor { min-width: 64px; min-height: 64px; font-size: 2rem; font-weight: 700; border-radius: 50%; }
 .tor.plus { background: #2e9e5b; border-color: #2e9e5b; color: #fff; }
