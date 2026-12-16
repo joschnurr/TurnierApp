@@ -56,7 +56,7 @@ test('PDF wird erzeugt', async () => {
   const text = Buffer.from(await blob.arrayBuffer()).toString('latin1');
   assert.ok(text.startsWith('%PDF'));
   assert.ok(blob.size > 3000);
-  assert.match(text, /\/Count 2/); // Platzierung + Tabellen, dann Spiele auf Seite 2
+  assert.match(text, /\/Count 3/); // Platzierung + Tabellen, K.-o.-Baum, dann alle Spiele
 });
 
 test('Teilen: Share-API wenn möglich, sonst Download', async () => {

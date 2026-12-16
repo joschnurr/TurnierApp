@@ -21,6 +21,8 @@
   }
 }
 * { box-sizing: border-box; }
+/* Ausgeblendetes bleibt ausgeblendet – auch wenn eine Regel display: flex/block setzt */
+[hidden] { display: none !important; }
 html, body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 17px; color: var(--text); background: var(--hell); -webkit-text-size-adjust: 100%; }
 body { padding-bottom: env(safe-area-inset-bottom); }
 button, input, select { font: inherit; }
@@ -130,3 +132,21 @@ input[type=checkbox], input[type=radio] { width: 24px; min-height: 24px; height:
 .siebenmeter-eingabe .tore { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .siebenmeter-eingabe input { width: 72px; text-align: center; font-size: 1.3rem; }
 .entscheidung { color: var(--grau); font-style: italic; }
+
+/* K.-o.-Übersicht */
+.ko-baum { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 8px; }
+.ko-spalte { flex: 1 0 150px; display: flex; flex-direction: column; }
+.ko-spalte h3, .ko-platzierung h3 { margin: 8px 0; font-size: .95rem; color: var(--akzent); }
+.ko-spiele { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 10px; }
+.ko-spiel { display: block; width: 100%; text-align: left; padding: 6px 8px; min-height: 0; background: var(--flaeche); border: 1px solid var(--linie); border-left: 4px solid var(--linie); }
+.ko-spiel.beendet { border-left-color: var(--akzent); }
+.ko-spiel.laeuft { border-left-color: var(--gelb); }
+.ko-spalte:last-child .ko-spiel { border: 2px solid #c9971c; }
+.ko-titel { font-size: .75rem; color: var(--grau); margin-bottom: 2px; }
+.ko-titel strong { color: var(--text); }
+.ko-team { display: flex; align-items: center; gap: 4px; padding: 2px 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ko-team.sieger { font-weight: 800; }
+.ko-team.platzhalter { font-style: italic; color: var(--grau); }
+.ko-team .trikot { margin-right: 2px; }
+.ko-platzierung { margin-top: 18px; }
+.ko-reihe { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }

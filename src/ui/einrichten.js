@@ -38,7 +38,8 @@ export function zeigeEinrichten(wurzel, ctx, id) {
   const pause = el('input', { id: 'f-pause', value: v ? mmss(v.pauseSek) : '2:00', inputmode: 'numeric' });
   const gruppenOption = el('option', { value: 'gruppen-ko' }, 'Gruppen + K.-o.-Runde');
   const modus = el('select', { id: 'f-modus' }, el('option', { value: 'liga' }, 'Jeder gegen jeden'), gruppenOption);
-  const gruppen = el('select', { id: 'f-gruppen' }, el('option', { value: '2' }, '2 Gruppen'), el('option', { value: '4' }, '4 Gruppen'));
+  const vierGruppen = el('option', { value: '4' }, '4 Gruppen');
+  const gruppen = el('select', { id: 'f-gruppen' }, el('option', { value: '2' }, '2 Gruppen'), vierGruppen);
   const finale = el('input', { id: 'f-finale', type: 'checkbox', checked: Boolean(v?.finale) });
   const platzierung = el('input', { id: 'f-platzierung', type: 'checkbox', checked: v ? Boolean(v.platzierungsspiele) : true });
   const zufall = el('input', { id: 'f-zufall', type: 'radio', name: 'auslosung', checked: !zustand.vonHand });
@@ -73,6 +74,11 @@ export function zeigeEinrichten(wurzel, ctx, id) {
       if (modus.value === 'gruppen-ko') modus.value = 'liga';
       gruppenOption.remove();
     } else if (!gruppenOption.parentNode) modus.append(gruppenOption);
+    // 4 Gruppen erst ab 8 Mannschaften (2 je Gruppe)
+    if (n < 8) {
+      if (gruppen.value === '4') gruppen.value = '2';
+      vierGruppen.remove();
+    } else if (!vierGruppen.parentNode) gruppen.append(vierGruppen);
     const liga = modus.value === 'liga';
     gruppenZeile.hidden = liga; finaleZeile.hidden = !liga; auslosungZeile.hidden = liga;
     const groessen = gruppen.value !== '2' ? [] : zustand.vonHand

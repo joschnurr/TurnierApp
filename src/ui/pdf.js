@@ -1,6 +1,7 @@
 // PDF-Auswertung mit jsPDF (A4 hoch) und Weitergabe über das Teilen-Menü des Handys.
 import { jsPDF } from 'jspdf';
 import { auswertung, pdfText } from '../core/auswertung.js';
+import { koBaum } from '../core/ko-baum.js';
 import { trikotPunkte } from '../core/trikot-form.js';
 import { istHell } from '../core/farben.js';
 
@@ -14,6 +15,56 @@ function pdfTrikot(doc, x, y, g, hex) {
   const segmente = p.slice(1).map(([px, py], i) => [px - p[i][0], py - p[i][1]]);
   doc.setFillColor(...rgb(hex)); doc.setDrawColor(...(istHell(hex) ? [110, 116, 128] : rgb(hex))); doc.setLineWidth(0.2);
   doc.lines(segmente, p[0][0], p[0][1], [1, 1], 'FD', true);
+}
+
+// Turnierbaum: Spalten je Runde, Kästen mit Linien zum nächsten Spiel, darunter Platzierungsspiele.
+function zeichneKoBaum(doc, baum, ueberschrift, yJetzt) {
+  ueberschrift('K.-o.-Runde');
+  const oben = yJetzt() + 4; const hoehe = 150; const kastenH = 16;
+  const spalten = baum.runden.length; const kastenB = Math.min(58, (BREITE - 2 * RAND - (spalten - 1) * 12) / spalten);
+  const abstandX = spalten > 1 ? (BREITE - 2 * RAND - spalten * kastenB) / (spalten - 1) : 0;
+  const kasten = (sp, x, y, b) => {
+    doc.setDrawColor(...(sp.titel === 'Finale' ? [184, 134, 11] : [150, 150, 150])); doc.setLineWidth(sp.titel === 'Finale' ? 0.8 : 0.3);
+    doc.setFillColor(255, 255, 255); doc.roundedRect(x, y, b, kastenH, 1.5, 1.5, 'FD');
+    doc.setFontSize(7); doc.setTextColor(110); doc.setFont('helvetica', 'normal');
+    doc.text(sp.titel + (sp.ergebnis ? `   ${sp.ergebnis}` : ''), x + 2, y + 3.6);
+    ['heim', 'gast'].forEach((seite, i) => {
+      const ty = y + 8.2 + i * 5.6;
+      const t = sp[seite];
+      if (t.fest) pdfTrikot(doc, x + 2, ty - 3.4, 3.8, t.hex);
+      doc.setFont('helvetica', sp.sieger === seite ? 'bold' : t.fest ? 'normal' : 'italic'); doc.setFontSize(9); doc.setTextColor(t.fest ? 0 : 120);
+      doc.text(doc.splitTextToSize(pdfText(t.name), b - 9)[0] ?? '', x + 7, ty);
+    });
+    doc.setTextColor(0);
+  };
+  const mitten = [];
+  baum.runden.forEach((r, c) => {
+    const x = RAND + c * (kastenB + abstandX);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(11, 107, 58);
+    doc.text(r.titel, x, oben); doc.setTextColor(0);
+    mitten[c] = r.spiele.map((sp, i) => {
+      const y = oben + 4 + ((i + 0.5) * hoehe) / r.spiele.length - kastenH / 2;
+      kasten(sp, x, y, kastenB);
+      return { x, y: y + kastenH / 2 };
+    });
+  });
+  // Verbindungslinien: je zwei Spiele einer Spalte führen zu einem der nächsten
+  doc.setDrawColor(150); doc.setLineWidth(0.3);
+  for (let c = 0; c + 1 < mitten.length; c++) {
+    mitten[c].forEach((m, i) => {
+      const ziel = mitten[c + 1][Math.floor(i / 2)] ?? mitten[c + 1][0];
+      if (!ziel) return;
+      const x1 = m.x + kastenB; const xm = x1 + abstandX / 2;
+      doc.line(x1, m.y, xm, m.y); doc.line(xm, m.y, xm, ziel.y); doc.line(xm, ziel.y, ziel.x, ziel.y);
+    });
+  }
+  if (baum.platzierung.length) {
+    const y0 = oben + hoehe + 14;
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(11, 107, 58);
+    doc.text('Platzierungsspiele', RAND, y0); doc.setTextColor(0);
+    const b = Math.min(58, (BREITE - 2 * RAND - (baum.platzierung.length - 1) * 6) / baum.platzierung.length);
+    baum.platzierung.forEach((sp, i) => kasten(sp, RAND + i * (b + 6), y0 + 3, b));
+  }
 }
 
 // siegerbild: optional ein PNG (data-URL) als erste Seite.
@@ -79,6 +130,9 @@ export function erstellePdf(turnier, { siegerbild } = {}) {
     for (const h of a.hinweise) { platz(5); doc.text(h, RAND, y + 3); y += 5; }
     doc.setTextColor(0);
   }
+
+  const baum = koBaum(turnier);
+  if (baum) { doc.addPage(); y = RAND; zeichneKoBaum(doc, baum, ueberschrift, () => y); }
 
   doc.addPage(); y = RAND;
   ueberschrift('Alle Spiele');

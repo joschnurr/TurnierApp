@@ -65,7 +65,7 @@ export function starteApp(fenster, { storage = fenster.localStorage, jetzt = () 
     [/^#\/bearbeiten\/([^/]+)$/, () => zeigeEinrichten],
     [/^#\/toene$/, () => ansichten.toene ?? zeigeToene],
     [/^#\/t\/([^/]+)\/spiel\/([^/]+)$/, () => ansichten.uhr ?? zeigeUhr],
-    [/^#\/t\/([^/]+)(?:\/(plan|tabellen|ergebnis))?$/, () => ansichten.plan ?? zeigePlan],
+    [/^#\/t\/([^/]+)(?:\/(plan|tabellen|ko|ergebnis))?$/, () => ansichten.plan ?? zeigePlan],
   ];
 
   function zeichne(erzwingen = false) {

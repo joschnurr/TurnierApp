@@ -10,7 +10,9 @@ und funktioniert danach offline – die Daten bleiben auf dem Gerät.
 - 3–16 Mannschaften mit Trikotfarbe (12 Farben, Name optional; Vorgabe: Blau, Grün, Weiß, Rot);
   jeder gegen jeden (optional mit Finale) oder Gruppen (2 oder 4) mit
   Halbfinale/Viertelfinale, Spiel um Platz 3 und Finale, bei 2 Gruppen auch Spiele um Platz 5 und 7.
-- Spielplan mit Anstoßzeiten; keine Mannschaft spielt zweimal direkt hintereinander, wo es geht.
+- Spielplan mit Anstoßzeiten und gleichmäßigen Pausen; keine Mannschaft spielt zweimal direkt
+  hintereinander, wo es sich vermeiden lässt.
+- K.-o.-Runde als Turnierbaum (eigener Reiter und eigene PDF-Seite).
 - Bei jeder gegen jeden: nach dem letzten Spiel weitere Runden mit eigener Spielzeit, dazu eine
   Tageswertung über alle Runden (auch im PDF).
 - Uhr im Vollbild, Spielzeit frei (z. B. 7:00), Endsignal (Pfiff, Hupe, Gong) und Countdown-Ton

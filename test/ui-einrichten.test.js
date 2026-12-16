@@ -3,6 +3,19 @@ import assert from 'node:assert/strict';
 import { neueSeite } from './helfer-ui.js';
 import { ladeAlle } from '../src/core/speicher.js';
 
+test('„4 Gruppen“ erst ab 8 Mannschaften', () => {
+  const s = neueSeite();
+  s.app.navigiere('#/neu');
+  for (let i = 0; i < 3; i++) s.klick('[data-aktion="team-plus"]'); // 7
+  s.tippe('#f-modus', 'gruppen-ko');
+  assert.deepEqual(s.$$('#f-gruppen option').map((o) => o.value), ['2']);
+  s.klick('[data-aktion="team-plus"]'); // 8
+  assert.deepEqual(s.$$('#f-gruppen option').map((o) => o.value), ['2', '4']);
+  s.tippe('#f-gruppen', '4');
+  s.klick(s.$$('[data-aktion="team-weg"]')[0]); // 7
+  assert.equal(s.$('#f-gruppen').value, '2');
+});
+
 test('Startseite ohne Turniere bietet „Neues Turnier“', () => {
   const s = neueSeite();
   assert.match(s.$('#app').textContent, /Neues Turnier/);

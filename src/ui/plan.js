@@ -7,6 +7,7 @@ import { datumDeutsch, mmss, sekAus } from './dom.js';
 import { restMs, formatiere } from '../core/uhr.js';
 import { spielTitel, teamName, seitenName, ergebnisText, teamHex, seitenTeam } from '../core/texte.js';
 import { trikotEl } from './trikot.js';
+import { koBaum } from '../core/ko-baum.js';
 
 export { spielTitel, teamName, platzhalter, seitenName, ergebnisText } from '../core/texte.js';
 
@@ -19,6 +20,7 @@ export function zeigePlan(wurzel, ctx, id, reiter = 'plan') {
   let siebenmeterOffen = null; // „Gruppe|a|b“ mit offener Eingabe
   let rundeFormular = false;
   const inhalt = el('section', { class: 'inhalt' });
+  const reiterleiste = el('nav', { class: 'reiterleiste' });
   const meldung = el('div', { class: 'fehler', role: 'alert' });
 
   const aendere = (neu) => { t = neu; ctx.speichern(t); zeichne(); };
@@ -177,6 +179,22 @@ export function zeigePlan(wurzel, ctx, id, reiter = 'plan') {
       el('button', { class: 'primaer', onclick: () => { reiter = 'tabellen'; ctx.fenster.history?.replaceState?.(null, '', `#/t/${t.id}/tabellen`); zeichne(); } }, 'Ergebnis eintragen ›'));
   }
 
+  // K.-o.-Runde als Turnierbaum: Spalten Viertelfinale → Halbfinale → Finale, darunter die
+  // Platzierungsspiele. Sieger fett, Platzhalter („1. Gruppe A“) kursiv.
+  function koSpielKarte(sp) {
+    const zeileVon = (x) => el('div', { class: `ko-team${sp.sieger === x ? ' sieger' : ''}${sp[x].fest ? '' : ' platzhalter'}` },
+      sp[x].fest ? trikotEl(ctx.doc, sp[x].hex, 18) : null, el('span', {}, sp[x].name));
+    return el('button', { class: `ko-spiel ${sp.status}`, 'data-ko-spiel': sp.id, onclick: () => { reiter = 'plan'; zeichne(); ctx.doc.querySelector(`[data-spiel="${sp.id}"]`)?.scrollIntoView?.({ block: 'center' }); } },
+      el('div', { class: 'ko-titel' }, sp.titel, sp.ergebnis ? el('strong', {}, ` ${sp.ergebnis}`) : null),
+      zeileVon('heim'), zeileVon('gast'));
+  }
+  function koAnsicht() {
+    const b = koBaum(t);
+    return el('div', {},
+      el('div', { class: 'ko-baum' }, b.runden.map((r) => el('div', { class: 'ko-spalte' }, el('h3', {}, r.titel), el('div', { class: 'ko-spiele' }, r.spiele.map(koSpielKarte))))),
+      b.platzierung.length ? el('div', { class: 'ko-platzierung' }, el('h3', {}, 'Platzierungsspiele'), el('div', { class: 'ko-reihe' }, b.platzierung.map(koSpielKarte))) : null);
+  }
+
   function ergebnisAnsicht() {
     const fertig = t.spiele.every((s) => s.status === 'beendet');
     return el('div', {},
@@ -202,14 +220,17 @@ export function zeigePlan(wurzel, ctx, id, reiter = 'plan') {
 
   function zeichne() {
     zeigeLaufend();
-    const ansicht = reiter === 'tabellen' ? tabellenAnsicht() : reiter === 'ergebnis' ? ergebnisAnsicht() : planAnsicht();
+    const mitKo = Boolean(koBaum(t));
+    if (reiter === 'ko' && !mitKo) reiter = 'plan';
+    reiterleiste.replaceChildren(reiterKnopf('plan', 'Spielplan'), reiterKnopf('tabellen', 'Tabellen'), mitKo ? reiterKnopf('ko', 'K.-o.') : null, reiterKnopf('ergebnis', 'Ergebnis'));
+    const ansicht = reiter === 'tabellen' ? tabellenAnsicht() : reiter === 'ergebnis' ? ergebnisAnsicht() : reiter === 'ko' ? koAnsicht() : planAnsicht();
     inhalt.replaceChildren(meldung, ansicht);
   }
 
   wurzel.append(
     el('header', { class: 'kopf' }, el('button', { class: 'kopf-knopf', onclick: () => ctx.navigiere('#/'), 'aria-label': 'Zurück' }, '‹'),
       el('h1', {}, t.name, el('small', {}, ` ${datumDeutsch(t.datum)}`))),
-    el('nav', { class: 'reiterleiste' }, reiterKnopf('plan', 'Spielplan'), reiterKnopf('tabellen', 'Tabellen'), reiterKnopf('ergebnis', 'Ergebnis')),
+    reiterleiste,
     laufend, inhalt);
   zeichne();
   return ctx.beimTakt?.(zeigeLaufend);
