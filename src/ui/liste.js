@@ -46,7 +46,7 @@ export function zeigeListe(wurzel, ctx) {
         } }, 'Löschen')));
   };
   wurzel.append(
-    el('header', { class: 'kopf' }, el('h1', {}, 'TurnierApp'), el('button', { class: 'kopf-knopf', 'data-aktion': 'toene', onclick: () => ctx.navigiere('#/toene'), 'aria-label': 'Töne' }, '🔔')),
+    el('header', { class: 'kopf' }, el('h1', {}, 'TurnierApp'), el('button', { class: 'kopf-knopf', 'data-aktion': 'toene', onclick: () => ctx.navigiere('#/toene'), 'aria-label': 'Einstellungen' }, '⚙️')),
     el('section', { class: 'inhalt' },
       el('button', { class: 'gross primaer', 'data-aktion': 'neu', onclick: () => ctx.navigiere('#/neu') }, '+ Neues Turnier'),
       turniere.length ? el('ul', { class: 'liste' }, turniere.map(eintrag)) : el('p', { class: 'leer' }, 'Noch keine Turniere gespeichert.'),

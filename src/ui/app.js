@@ -14,11 +14,13 @@ import { zeigeToene } from './toene-ansicht.js';
 import { el } from './dom.js';
 import { restMs, faelligeSignale } from '../core/uhr.js';
 import { ladeToene } from './toene.js';
+import { ladeThema, wendeThemaAn } from './thema.js';
 
 const standardTakt = (fenster) => (fn) => { const h = fenster.setInterval(fn, 250); return () => fenster.clearInterval(h); };
 
 export function starteApp(fenster, { storage = fenster.localStorage, jetzt = () => Date.now(), dienste = {}, ansichten = {} } = {}) {
   const doc = fenster.document;
+  wendeThemaAn(doc, ladeThema(storage));
   const wurzel = doc.getElementById('app');
   let aufraeumen = null;
   let aktuell = null;

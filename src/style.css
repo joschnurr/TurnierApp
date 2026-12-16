@@ -1,19 +1,36 @@
 :root {
   --gruen: #0b6b3a; --gruen-hell: #e7f3ec; --hell: #ffffff; --text: #111; --grau: #5c5c5c; --linie: #d5d5d5;
   --rot: #b3261e; --rot-hell: #fdecea; --gelb: #ffd54a; --knopf: 48px; --rund: 10px;
+  --akzent: #0b6b3a; --flaeche: #ffffff; --flaeche-gedaempft: #fafafa; --knopf-grund: #f4f4f4;
+  --eingabe-grund: #ffffff; --eingabe-rand: #aaaaaa; --hinweis-grund: #fff8db;
   color-scheme: light;
+}
+/* Dunkel: fest gewählt oder – bei „automatisch“ – wenn das Handy dunkel eingestellt ist */
+:root[data-thema="dunkel"] {
+  --hell: #101418; --text: #e8eaed; --grau: #9aa0a6; --linie: #2f363d; --rot: #ff8a80; --rot-hell: #3b1715;
+  --akzent: #4cc38a; --gruen-hell: #12301f; --flaeche: #181d22; --flaeche-gedaempft: #14191d; --knopf-grund: #232a31;
+  --eingabe-grund: #1b2126; --eingabe-rand: #4a535c; --hinweis-grund: #3a3214;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-thema="hell"]) {
+    --hell: #101418; --text: #e8eaed; --grau: #9aa0a6; --linie: #2f363d; --rot: #ff8a80; --rot-hell: #3b1715;
+    --akzent: #4cc38a; --gruen-hell: #12301f; --flaeche: #181d22; --flaeche-gedaempft: #14191d; --knopf-grund: #232a31;
+    --eingabe-grund: #1b2126; --eingabe-rand: #4a535c; --hinweis-grund: #3a3214;
+    color-scheme: dark;
+  }
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 17px; color: var(--text); background: var(--hell); -webkit-text-size-adjust: 100%; }
 body { padding-bottom: env(safe-area-inset-bottom); }
 button, input, select { font: inherit; }
-button { min-height: var(--knopf); padding: 0 16px; border: 1px solid var(--linie); border-radius: var(--rund); background: #f4f4f4; color: var(--text); cursor: pointer; touch-action: manipulation; }
+button { min-height: var(--knopf); padding: 0 16px; border: 1px solid var(--linie); border-radius: var(--rund); background: var(--knopf-grund); color: var(--text); cursor: pointer; touch-action: manipulation; }
 button:active { filter: brightness(.9); }
 button.primaer { background: var(--gruen); border-color: var(--gruen); color: #fff; font-weight: 600; }
 button.gefahr { color: var(--rot); }
 button.gross { width: 100%; min-height: 56px; font-size: 1.1rem; margin: 8px 0; }
 button.klein { min-height: 40px; min-width: 40px; padding: 0 8px; }
-input, select { min-height: var(--knopf); padding: 8px 10px; border: 1px solid #aaa; border-radius: var(--rund); background: #fff; width: 100%; }
+input, select { min-height: var(--knopf); padding: 8px 10px; border: 1px solid var(--eingabe-rand); border-radius: var(--rund); background: var(--eingabe-grund); color: var(--text); width: 100%; }
 input[type=checkbox], input[type=radio] { width: 24px; min-height: 24px; height: 24px; margin: 0 8px 0 0; accent-color: var(--gruen); }
 
 .kopf { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; background: var(--gruen); color: #fff; padding: calc(env(safe-area-inset-top) + 8px) 12px 8px; }
@@ -26,7 +43,7 @@ input[type=checkbox], input[type=radio] { width: 24px; min-height: 24px; height:
 
 .liste { list-style: none; padding: 0; margin: 8px 0; }
 .karte { border: 1px solid var(--linie); border-radius: var(--rund); margin: 10px 0; overflow: hidden; }
-.karte-titel { display: flex; flex-direction: column; align-items: flex-start; width: 100%; border: none; border-radius: 0; background: #fff; padding: 12px; text-align: left; gap: 2px; }
+.karte-titel { display: flex; flex-direction: column; align-items: flex-start; width: 100%; border: none; border-radius: 0; background: var(--flaeche); padding: 12px; text-align: left; gap: 2px; }
 .karte-titel span { color: var(--grau); font-size: .9rem; }
 .knopfreihe { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 12px 12px; }
 .knopfreihe button { flex: 1; }
@@ -46,12 +63,12 @@ input[type=checkbox], input[type=radio] { width: 24px; min-height: 24px; height:
 .teams .klein { margin-left: 4px; }
 
 .kopf h1 small { font-weight: 400; opacity: .85; font-size: .85rem; }
-.reiterleiste { position: sticky; top: calc(env(safe-area-inset-top) + 64px); z-index: 1; display: flex; background: #fff; border-bottom: 1px solid var(--linie); }
-.reiter { flex: 1; border: none; border-radius: 0; background: #fff; border-bottom: 3px solid transparent; }
-.reiter.aktiv { border-bottom-color: var(--gruen); font-weight: 700; color: var(--gruen); }
+.reiterleiste { position: sticky; top: calc(env(safe-area-inset-top) + 64px); z-index: 1; display: flex; background: var(--flaeche); border-bottom: 1px solid var(--linie); }
+.reiter { flex: 1; border: none; border-radius: 0; background: var(--flaeche); border-bottom: 3px solid transparent; }
+.reiter.aktiv { border-bottom-color: var(--akzent); font-weight: 700; color: var(--akzent); }
 .spielplan { list-style: none; padding: 0; margin: 0; }
 .spiel { border: 1px solid var(--linie); border-radius: var(--rund); margin: 10px 0; padding: 10px 12px; }
-.spiel.beendet { background: #fafafa; }
+.spiel.beendet { background: var(--flaeche-gedaempft); }
 .spiel.aktuell, .spiel.laeuft { border: 2px solid var(--gruen); }
 .spiel.konflikt { border: 2px solid var(--rot); background: var(--rot-hell); }
 .spiel .hinweis { color: var(--rot); font-weight: 600; margin: 6px 0; }
@@ -68,7 +85,7 @@ input[type=checkbox], input[type=radio] { width: 24px; min-height: 24px; height:
 .tabelle { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .tabelle th, .tabelle td { padding: 8px 4px; border-bottom: 1px solid var(--linie); text-align: center; }
 .tabelle td:nth-child(2), .tabelle th:nth-child(2) { text-align: left; width: 40%; }
-.los { background: #fff8db; border-radius: var(--rund); padding: 8px 12px; }
+.los { background: var(--hinweis-grund); border-radius: var(--rund); padding: 8px 12px; }
 .platzierung { font-size: 1.15rem; line-height: 2; }
 
 /* Uhr im Vollbild */
@@ -99,7 +116,7 @@ input[type=checkbox], input[type=radio] { width: 24px; min-height: 24px; height:
 .laufend strong { font-size: 1.3rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .laufend.abgelaufen strong { color: #ff6b5e; }
 .ton-hinweis { width: 100%; margin: 8px 0; background: var(--gelb); border-color: var(--gelb); color: #000; font-weight: 700; }
-.runde-kopf { list-style: none; margin: 18px 0 4px; font-weight: 700; color: var(--gruen); border-bottom: 2px solid var(--gruen); padding-bottom: 4px; }
+.runde-kopf { list-style: none; margin: 18px 0 4px; font-weight: 700; color: var(--akzent); border-bottom: 2px solid var(--akzent); padding-bottom: 4px; }
 .runde-formular { border: 2px solid var(--gruen); border-radius: var(--rund); padding: 8px 12px; margin: 12px 0; }
 .trikot { display: inline-flex; vertical-align: middle; margin-right: 6px; }
 .paarung .gast .trikot { margin: 0 0 0 6px; }
@@ -108,8 +125,8 @@ input[type=checkbox], input[type=radio] { width: 24px; min-height: 24px; height:
 .teams .team-name { width: calc(100% - 210px); }
 .teams li:has(.team-gruppe) .team-name { width: calc(100% - 280px); }
 .uhr .name .trikot { display: block; margin: 0 auto 6px; width: 44px; }
-.hinweis-siebenmeter { background: #fff8db; border: 2px solid var(--gelb); border-radius: var(--rund); padding: 4px 12px 12px; margin: 10px 0; font-weight: 600; }
-.siebenmeter-eingabe { background: #fff8db; border-radius: var(--rund); padding: 8px 12px; margin: 8px 0; }
+.hinweis-siebenmeter { background: var(--hinweis-grund); border: 2px solid var(--gelb); border-radius: var(--rund); padding: 4px 12px 12px; margin: 10px 0; font-weight: 600; }
+.siebenmeter-eingabe { background: var(--hinweis-grund); border-radius: var(--rund); padding: 8px 12px; margin: 8px 0; }
 .siebenmeter-eingabe .tore { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .siebenmeter-eingabe input { width: 72px; text-align: center; font-size: 1.3rem; }
 .entscheidung { color: var(--grau); font-style: italic; }

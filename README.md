@@ -21,6 +21,7 @@ und funktioniert danach offline – die Daten bleiben auf dem Gerät.
 - Siegerbild (Abschlusstabelle im Stadionlook, 1080×1350) zum Teilen; PDF mit Siegerbild,
   Endplatzierung, Tabellen und allen Spielen, direkt über das Teilen-Menü verschicken.
 - Turniere duplizieren, sichern und wieder einlesen.
+- Hell oder dunkel: folgt dem Handy oder fest einstellbar (⚙️ Einstellungen).
 
 ## Installieren
 - **iPhone:** Seite in Safari öffnen → Teilen → „Zum Home-Bildschirm“.
