@@ -100,3 +100,34 @@ test('Spielplan ist reproduzierbar (gleiche Eingabe, gleiche Folge)', () => {
   const b = gruppenSpiele({ A: gr(6, 't') }).map((s) => `${s.heim.team}-${s.gast.team}`);
   assert.deepEqual(a, b);
 });
+
+// Fairness nach Suksompong (Oper. Res. Letters 2016): die Bestwerte für jeder gegen jeden auf einem Platz.
+//  n ungerade (2k+1): Mindestpause k-1, Spielzahl-Abstand 1, Pausen-Unterschied der Gegner 1 – alles zugleich möglich.
+//  n gerade (2k):     Mindestpause k-2, Spielzahl-Abstand 1, Pausen-Unterschied 2 (1 bei n = 4; mehr geht nicht zugleich).
+import { planMasse } from '../src/core/spielplan.js';
+const masseVon = (spiele) => planMasse(spiele.map((s) => ({ teams: [s.heim.team, s.gast.team] })));
+
+test('jeder gegen jeden: Bestwerte aus der Literatur für 3 bis 16 Mannschaften', () => {
+  for (let n = 3; n <= 16; n++) {
+    const m = masseVon(gruppenSpiele({ A: gr(n, 't') }));
+    const k = Math.floor(n / 2);
+    const soll = n % 2 ? { grt: Math.max(0, k - 1), gpdi: 1, rdi: 1 } : { grt: k - 2, gpdi: 1, rdi: n === 4 ? 1 : 2 };
+    assert.deepEqual({ grt: m.grt, gpdi: m.gpdi, rdi: m.rdi }, soll, `n=${n}`);
+  }
+});
+
+test('Gruppen: keine Doppelspiele, Spielzahl-Abstand höchstens 2, Gegner ähnlich ausgeruht', () => {
+  for (const [name, gruppen, grtMin] of [
+    ['2x3', { A: gr(3, 'a'), B: gr(3, 'b') }, 1], ['2x4', { A: gr(4, 'a'), B: gr(4, 'b') }, 2],
+    ['2x5', { A: gr(5, 'a'), B: gr(5, 'b') }, 3], ['4x3', { A: gr(3, 'a'), B: gr(3, 'b'), C: gr(3, 'c'), D: gr(3, 'd') }, 3],
+    ['4x4', { A: gr(4, 'a'), B: gr(4, 'b'), C: gr(4, 'c'), D: gr(4, 'd') }, 5],
+  ]) {
+    const m = masseVon(gruppenSpiele(gruppen));
+    assert.ok(m.grt >= grtMin, `${name}: Mindestpause ${m.grt}`);
+    assert.ok(m.gpdi <= 2, `${name}: Spielzahl-Abstand ${m.gpdi}`);
+    // Dreiergruppe: eine Mannschaft spielt das erste und das letzte Gruppenspiel; ihr Gegner im
+    // letzten Spiel hat zwangsläufig eine um (Mindestpause + 1) kürzere Pause – nachgerechnet.
+    const dreier = Object.values(gruppen).some((g) => g.length === 3);
+    assert.ok(m.rdi <= (dreier ? m.grt + 1 : 2), `${name}: Pausen-Unterschied ${m.rdi}`);
+  }
+});

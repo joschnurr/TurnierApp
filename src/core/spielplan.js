@@ -64,24 +64,41 @@ function ordne(kandidaten) {
   return folge;
 }
 
-// Fairness eines Spielplans (kleiner = besser). Je Mannschaft zählen die Pausen zwischen ihren
-// Spielen (in Spielen gemessen): Erst so wenig direkt aufeinanderfolgende Spiele wie möglich,
-// davon keine Mannschaft öfter als nötig; dann möglichst gleich lange Pausen – je Mannschaft
-// und zwischen den Mannschaften.
-export function planKosten(folge) {
-  const pos = new Map();
-  folge.forEach((k, i) => { for (const t of k.teams) { if (!pos.has(t)) pos.set(t, []); pos.get(t).push(i); } });
-  let doppelt = 0; let maxDoppelt = 0;
+// Fairness eines Spielplans auf einem Platz (kleiner = besser), nach den drei Maßen aus
+// W. Suksompong, „Scheduling asynchronous round-robin tournaments“, Oper. Res. Letters 44 (2016):
+//  1. garantierte Pause (GRT): kleinste Zahl Spiele, die eine Mannschaft zwischen zwei eigenen
+//     Spielen pausiert – möglichst groß (0 = zwei Spiele direkt hintereinander);
+//  2. Spielzahl-Abstand (GPDI): zu keinem Zeitpunkt hat eine Mannschaft mehr als nötig Spiele
+//     mehr als eine andere – wichtig für einen fairen Zwischenstand;
+//  3. Pausen-Unterschied der Gegner (RDI): vor jedem Spiel sind beide Mannschaften möglichst
+//     gleich lange ausgeruht;
+//  danach möglichst gleich lange Pausen insgesamt. Die Gewichte bilden diese Rangfolge ab.
+const KLEINE_PAUSE = [1e6, 2e4, 400, 8]; // Strafe je Pause von 0, 1, 2, 3 Spielen
+export function planMasse(folge) {
+  const letztes = new Map(); const gespielt = new Map();
+  for (const k of folge) for (const t of k.teams) { letztes.set(t, -1); gespielt.set(t, 0); }
+  let grt = Infinity; let gpdi = 0; let rdi = 0; let strafe = 0;
   const pausen = [];
-  for (const p of pos.values()) {
-    let d = 0;
-    for (let i = 1; i < p.length; i++) { const g = p[i] - p[i - 1] - 1; if (g === 0) d++; pausen.push(g); }
-    doppelt += d; if (d > maxDoppelt) maxDoppelt = d;
-  }
-  // Gleichmäßigkeit: quadrierte Abweichung jeder Pause vom Durchschnitt aller Pausen
-  const mittel = pausen.reduce((a, g) => a + g, 0) / (pausen.length || 1);
-  const abweichung = pausen.reduce((a, g) => a + (g - mittel) ** 2, 0);
-  return doppelt * 1000 + maxDoppelt * 300 + abweichung * 4;
+  folge.forEach((k, i) => {
+    const [a, b] = k.teams;
+    const pa = i - letztes.get(a) - 1; const pb = i - letztes.get(b) - 1;
+    for (const [t, p] of [[a, pa], [b, pb]]) {
+      if (letztes.get(t) >= 0) { grt = Math.min(grt, p); pausen.push(p); strafe += KLEINE_PAUSE[p] ?? 0; }
+      letztes.set(t, i); gespielt.set(t, gespielt.get(t) + 1);
+    }
+    rdi = Math.max(rdi, Math.abs(pa - pb));
+    let lo = Infinity; let hi = -Infinity;
+    for (const w of gespielt.values()) { if (w < lo) lo = w; if (w > hi) hi = w; }
+    gpdi = Math.max(gpdi, hi - lo);
+  });
+  const mittel = pausen.reduce((x, g) => x + g, 0) / (pausen.length || 1);
+  const abweichung = pausen.reduce((x, g) => x + (g - mittel) ** 2, 0);
+  return { grt: grt === Infinity ? 0 : grt, gpdi, rdi, strafe, abweichung };
+}
+
+export function planKosten(folge) {
+  const m = planMasse(folge);
+  return -m.grt * 1e6 + m.strafe + m.gpdi * 3000 + m.rdi * 500 + m.abweichung * 4;
 }
 
 // Nachbessern durch Vertauschen zweier Spiele, solange es besser wird.
@@ -131,11 +148,75 @@ function gleicheAus(folge) {
   return abstieg(beste).folge;
 }
 
+// Bestfolge für eine Gruppe „jeder gegen jeden“ (Suksompong 2016):
+//  ungerade Zahl n = 2k+1: Tiefensuche nach einer Folge, in der jede Mannschaft mindestens k-1
+//    Spiele pausiert und die Spielzahlen nie um mehr als 1 auseinanderliegen – dann sind auch die
+//    Gegner vor jedem Spiel gleich lange ausgeruht (bis 1 Spiel Unterschied);
+//  gerade Zahl: Reihenfolge der Kreismethode – dort schon bestmöglich.
+function bestfolge(ids) {
+  const paare = jederGegenJeden(ids);
+  const n = ids.length;
+  if (n % 2 === 0 || n < 5) return paare;
+  const k = (n - 1) / 2;
+  const letztes = new Map(ids.map((t) => [t, -Infinity]));
+  const gespielt = new Map(ids.map((t) => [t, 0]));
+  const frei = new Set(paare.map((_, i) => i));
+  const folge = [];
+  let schritte = 0;
+  const abstandOk = (a, b) => {
+    let lo = Infinity; let hi = -Infinity;
+    for (const [t, w] of gespielt) { const v = w + (t === a || t === b ? 1 : 0); if (v < lo) lo = v; if (v > hi) hi = v; }
+    return hi - lo <= 1;
+  };
+  const suche = () => {
+    if (!frei.size) return true;
+    if (++schritte > 200000) return false;
+    const i = folge.length;
+    const kandidaten = [...frei]
+      .filter((p) => paare[p].every((t) => i - letztes.get(t) - 1 >= k - 1) && abstandOk(...paare[p]))
+      .sort((x, y) => paare[x].reduce((s, t) => s + letztes.get(t), 0) - paare[y].reduce((s, t) => s + letztes.get(t), 0));
+    for (const p of kandidaten) {
+      const [a, b] = paare[p]; const la = letztes.get(a); const lb = letztes.get(b);
+      frei.delete(p); folge.push(paare[p]); letztes.set(a, i); letztes.set(b, i);
+      gespielt.set(a, gespielt.get(a) + 1); gespielt.set(b, gespielt.get(b) + 1);
+      if (suche()) return true;
+      frei.add(p); folge.pop(); letztes.set(a, la); letztes.set(b, lb);
+      gespielt.set(a, gespielt.get(a) - 1); gespielt.set(b, gespielt.get(b) - 1);
+    }
+    return false;
+  };
+  return suche() ? folge : paare;
+}
+
+// Mehrere Gruppen: jede in ihrer Bestfolge, anteilig verschränkt (die Gruppe, die im Verhältnis
+// am weitesten zurückliegt, ist dran) – so verteilen sich die Spiele jeder Gruppe gleichmäßig.
+function verschraenke(gruppenFolgen) {
+  const pos = gruppenFolgen.map(() => 0);
+  const gesamt = gruppenFolgen.reduce((s, f) => s + f.folge.length, 0);
+  const aus = [];
+  while (aus.length < gesamt) {
+    let wahl = -1; let bester = Infinity;
+    gruppenFolgen.forEach((f, i) => {
+      if (pos[i] >= f.folge.length) return;
+      const anteil = (pos[i] + 0.5) / f.folge.length;
+      if (anteil < bester) { bester = anteil; wahl = i; }
+    });
+    aus.push(gruppenFolgen[wahl].folge[pos[wahl]++]);
+  }
+  return aus;
+}
+
 export function gruppenSpiele(gruppen) {
   let nr = 0;
-  const kandidaten = Object.entries(gruppen).flatMap(([gruppe, ids]) =>
-    jederGegenJeden(ids).map(([h, g]) => ({ gruppe, teams: [h, g], nr: nr++ })));
-  return gleicheAus(ordne(kandidaten)).map((k, i) => ({
+  const gruppenFolgen = Object.entries(gruppen).map(([gruppe, ids]) => ({
+    gruppe, folge: bestfolge(ids).map(([h, g]) => ({ gruppe, teams: [h, g], nr: nr++ })),
+  }));
+  const kandidaten = gruppenFolgen.flatMap((f) => f.folge);
+  // Ausgangspunkte: verschränkte Bestfolgen und die bisherige Ordnung; der bessere wird nachgebessert.
+  const verschraenkt = verschraenke(gruppenFolgen);
+  const geordnet = ordne(kandidaten);
+  const start = planKosten(verschraenkt) <= planKosten(geordnet) ? verschraenkt : geordnet;
+  return gleicheAus(start).map((k, i) => ({
     id: `g${i + 1}`, phase: 'gruppe', gruppe: k.gruppe, platz: 1,
     heim: { team: k.teams[0] }, gast: { team: k.teams[1] }, heimTeam: null, gastTeam: null,
     tore: null, siebenmeter: null, status: 'offen',

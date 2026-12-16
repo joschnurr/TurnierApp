@@ -39,7 +39,8 @@ und funktioniert danach offline – die Daten bleiben auf dem Gerät.
     npm run icons      # Icons neu erzeugen
 
 Jeder Push auf `main` wird getestet, gebaut und auf GitHub Pages veröffentlicht.
-Design und Bauplan: `docs/superpowers/`, Handtest: `docs/TESTLISTE.md`.
+Design und Bauplan: `docs/superpowers/`, Handtest: `docs/TESTLISTE.md`,
+wie die Spielreihenfolge fair festgelegt wird: `docs/spielplan-fairness.md`.
 
 Die Videodaten für das Wachhalten des Bildschirms stammen aus
 [NoSleep.js](https://github.com/richtr/NoSleep.js) (MIT-Lizenz, © Rich Tibbett).
