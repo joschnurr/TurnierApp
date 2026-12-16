@@ -222,7 +222,7 @@ export function zeigePlan(wurzel, ctx, id, reiter = 'plan') {
     zeigeLaufend();
     const mitKo = Boolean(koBaum(t));
     if (reiter === 'ko' && !mitKo) reiter = 'plan';
-    reiterleiste.replaceChildren(reiterKnopf('plan', 'Spielplan'), reiterKnopf('tabellen', 'Tabellen'), mitKo ? reiterKnopf('ko', 'K.-o.') : null, reiterKnopf('ergebnis', 'Ergebnis'));
+    reiterleiste.replaceChildren(...[reiterKnopf('plan', 'Spielplan'), reiterKnopf('tabellen', 'Tabellen'), mitKo ? reiterKnopf('ko', 'K.-o.') : null, reiterKnopf('ergebnis', 'Ergebnis')].filter(Boolean));
     const ansicht = reiter === 'tabellen' ? tabellenAnsicht() : reiter === 'ergebnis' ? ergebnisAnsicht() : reiter === 'ko' ? koAnsicht() : planAnsicht();
     inhalt.replaceChildren(meldung, ansicht);
   }
