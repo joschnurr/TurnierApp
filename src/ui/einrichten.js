@@ -36,7 +36,7 @@ export function zeigeEinrichten(wurzel, ctx, id) {
   const start = el('input', { id: 'f-start', type: 'time', value: v?.start ?? '10:00' });
   const spielzeit = el('input', { id: 'f-spielzeit', value: v ? mmss(v.spielzeitSek) : '7:00', inputmode: 'numeric' });
   const pause = el('input', { id: 'f-pause', value: v ? mmss(v.pauseSek) : '2:00', inputmode: 'numeric' });
-  const modus = el('select', { id: 'f-modus' }, el('option', { value: 'liga' }, 'Jeder gegen jeden'), el('option', { value: 'gruppen-ko' }, 'Gruppen + K.-o.-Runde'));
+  const modus = el('select', { id: 'f-modus' }, el('option', { value: 'liga' }, 'Jeder gegen jeden'), el('option', { value: 'gruppen-ko' }, 'Gruppen + K.-o.-Runde (ab 5 Mannschaften)'));
   const gruppen = el('select', { id: 'f-gruppen' }, el('option', { value: '2' }, '2 Gruppen'), el('option', { value: '4' }, '4 Gruppen'));
   const finale = el('input', { id: 'f-finale', type: 'checkbox', checked: Boolean(v?.finale) });
   const platzierung = el('input', { id: 'f-platzierung', type: 'checkbox', checked: v ? Boolean(v.platzierungsspiele) : true });
@@ -62,20 +62,26 @@ export function zeigeEinrichten(wurzel, ctx, id) {
     zeigePlatzierung();
   };
   // Spiele um Platz 5/7 nur anbieten, wenn beide Gruppen groß genug sind.
+  // Gruppen + K.-o. erst ab 5 Mannschaften; Platzierungsspiele nur, wenn möglich – ausgeblendet
+  // heißt auch ausgeschaltet. Läuft bei jeder Änderung der Mannschaften oder des Modus.
+  const MIN_GRUPPEN = 5;
   const zeigePlatzierung = () => {
     const n = zustand.teams.length;
+    const gruppenOption = modus.querySelector('option[value="gruppen-ko"]');
+    gruppenOption.disabled = n < MIN_GRUPPEN;
+    if (n < MIN_GRUPPEN && modus.value === 'gruppen-ko') modus.value = 'liga';
+    const liga = modus.value === 'liga';
+    gruppenZeile.hidden = liga; finaleZeile.hidden = !liga; auslosungZeile.hidden = liga;
     const groessen = gruppen.value !== '2' ? [] : zustand.vonHand
       ? ['A', 'B'].map((g) => zustand.teams.filter((t) => t.gruppe === g).length)
       : [Math.ceil(n / 2), Math.floor(n / 2)];
     const text = modus.value === 'liga' ? null : platzierungsText(groessen);
+    if (!text) platzierung.checked = false;
+    else if (platzZeile.hidden) platzierung.checked = true; // wieder möglich → Vorgabe an
     platzZeile.hidden = !text;
     platzText.textContent = text ? ` ${text}` : '';
   };
-  const zeigeOptionen = () => {
-    const liga = modus.value === 'liga';
-    gruppenZeile.hidden = liga; finaleZeile.hidden = !liga; auslosungZeile.hidden = liga;
-    zeichneTeams();
-  };
+  const zeigeOptionen = () => zeichneTeams();
   modus.addEventListener('change', zeigeOptionen);
   gruppen.addEventListener('change', zeigeOptionen);
   zufall.addEventListener('click', () => { zustand.vonHand = false; zeichneTeams(); });

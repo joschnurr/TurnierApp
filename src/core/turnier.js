@@ -41,6 +41,7 @@ export function pruefeEinstellungen(e) {
   if (!(e.pauseSek >= 0)) fehler.push('Die Pause darf nicht negativ sein.');
   if (!/^\d{1,2}:\d{2}$/.test(e.start ?? '')) fehler.push('Die Startzeit fehlt (Format hh:mm).');
   const w = standardWahl(e);
+  if (w.modus === 'gruppen-ko' && namen.length >= 3 && namen.length < 5) fehler.push('Gruppen + K.-o.-Runde gibt es ab 5 Mannschaften.');
   if (![1, 2, 4].includes(w.gruppenAnzahl)) fehler.push('Es gehen 1, 2 oder 4 Gruppen.');
   else if (w.modus !== 'liga' && namen.length < w.gruppenAnzahl * 2) fehler.push(`Für ${w.gruppenAnzahl} Gruppen braucht es mindestens ${w.gruppenAnzahl * 2} Mannschaften (2 je Gruppe).`);
   if (e.gruppenVonHand) {

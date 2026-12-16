@@ -35,6 +35,7 @@ test('Prüfung: zu wenige, leere und doppelte Namen, unpassende Gruppen', () => 
   assert.match(pruefeEinstellungen(basis({ teamNamen: ['FC A', 'fc a ', 'B'] })).join(), /FC A.*doppelt/);
   assert.match(pruefeEinstellungen(basis({ teamNamen: namen(6), gruppenAnzahl: 4 })).join(), /Gruppe/);
   assert.match(pruefeEinstellungen(basis({ spielzeitSek: 0 })).join(), /Spielzeit/);
+  assert.match(pruefeEinstellungen(basis({ teamNamen: namen(4), modus: 'gruppen-ko' })).join(), /ab 5 Mannschaften/);
   assert.deepEqual(pruefeEinstellungen(basis()), []);
   assert.throws(() => neuesTurnier(basis({ teamNamen: namen(17) })), /höchstens 16/);
 });

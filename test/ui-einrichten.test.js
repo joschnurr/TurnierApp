@@ -39,13 +39,15 @@ test('Vorgaben speichern → Liga mit 6 Spielen', () => {
   assert.equal(t.spiele.length, 6);
 });
 
-test('Platzierungsspiele nur anbieten, wenn möglich', () => {
+test('Platzierungsspiele nur anbieten, wenn möglich; ausgeblendet heißt aus', () => {
   const s = neueSeite();
   s.app.navigiere('#/neu');
+  s.klick('[data-aktion="team-plus"]'); // 5 Teams: 3/2 → nichts
   s.tippe('#f-modus', 'gruppen-ko');
-  assert.equal(s.$('#f-platzierung').closest('label').hidden, true); // 4 Teams: nichts
-  s.klick('[data-aktion="team-plus"]'); s.klick('[data-aktion="team-plus"]');
-  assert.equal(s.$('#f-platzierung').closest('label').hidden, false); // 6 Teams: Platz 5
+  assert.equal(s.$('#f-platzierung').closest('label').hidden, true);
+  assert.equal(s.$('#f-platzierung').checked, false);
+  s.klick('[data-aktion="team-plus"]'); // 6 Teams: Platz 5
+  assert.equal(s.$('#f-platzierung').closest('label').hidden, false);
   assert.match(s.$('#f-platzierung').closest('label').textContent, /Spiel um Platz 5$/);
   s.klick('[data-aktion="team-plus"]'); s.klick('[data-aktion="team-plus"]');
   assert.match(s.$('#f-platzierung').closest('label').textContent, /Platz 5 und 7/);
@@ -54,10 +56,26 @@ test('Platzierungsspiele nur anbieten, wenn möglich', () => {
   s.tippe('#f-gruppen', '2');
   s.klick(s.$$('[data-aktion="team-weg"]')[0]);
   s.klick(s.$$('[data-aktion="team-weg"]')[0]);
-  s.klick(s.$$('[data-aktion="team-weg"]')[0]); // 5 Teams: 3/2 → nichts
+  s.klick(s.$$('[data-aktion="team-weg"]')[0]); // 5 Teams
   assert.equal(s.$('#f-platzierung').closest('label').hidden, true);
   s.klick('#f-speichern');
-  assert.equal(ladeAlle(s.storage)[0].spiele.filter((x) => x.phase === 'p5' || x.phase === 'p7').length, 0);
+  const t = ladeAlle(s.storage)[0];
+  assert.equal(t.platzierungsspiele, false);
+  assert.equal(t.spiele.filter((x) => x.phase === 'p5' || x.phase === 'p7').length, 0);
+});
+
+test('unter 5 Mannschaften: Gruppenmodus gesperrt, zurück auf jeder gegen jeden', () => {
+  const s = neueSeite();
+  s.app.navigiere('#/neu');
+  const option = s.$('#f-modus option[value="gruppen-ko"]');
+  assert.equal(option.disabled, true);
+  s.klick('[data-aktion="team-plus"]');
+  assert.equal(option.disabled, false);
+  s.tippe('#f-modus', 'gruppen-ko');
+  s.klick(s.$$('[data-aktion="team-weg"]')[0]);
+  assert.equal(option.disabled, true);
+  assert.equal(s.$('#f-modus').value, 'liga');
+  assert.equal(s.$('#f-gruppen').closest('label').hidden, true);
 });
 
 test('8 Mannschaften anlegen → gespeichert mit 18 Spielen, weiter zum Turnier', () => {
