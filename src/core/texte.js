@@ -31,7 +31,7 @@ export function seitenName(turnier, spiel, seite) {
 
 export function ergebnisText(spiel, trenner = ' : ') {
   if (!spiel.tore) return '';
-  const n = spiel.neunmeter ? ` (${spiel.neunmeter[0]}:${spiel.neunmeter[1]} n. N.)` : '';
+  const n = spiel.siebenmeter ? ` (${spiel.siebenmeter[0]}:${spiel.siebenmeter[1]} n. 7m)` : '';
   return `${spiel.tore[0]}${trenner}${spiel.tore[1]}${n}`;
 }
 

@@ -74,6 +74,12 @@ export function erstellePdf(turnier, { siegerbild } = {}) {
     tabelleZeichnen(tabSpalten, t.zeilen.map((z) => [z.rang, z.name, z.sp, z.s, z.u, z.n, z.tore, z.diff, z.punkte]), { fett: (_, i) => i === 8, farben: t.zeilen.map((z) => z.hex) });
   }
 
+  if (a.hinweise.length) {
+    doc.setFont('helvetica', 'italic'); doc.setFontSize(9); doc.setTextColor(70);
+    for (const h of a.hinweise) { platz(5); doc.text(h, RAND, y + 3); y += 5; }
+    doc.setTextColor(0);
+  }
+
   doc.addPage(); y = RAND;
   ueberschrift('Alle Spiele');
   tabelleZeichnen([{ titel: 'Zeit', breite: 14 }, { titel: 'Runde', breite: 36 }, { titel: 'Heim', breite: 50 }, { titel: 'Ergebnis', breite: 30, mitte: true }, { titel: 'Gast', breite: 50 }],

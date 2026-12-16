@@ -2,7 +2,7 @@
 let nr = 0;
 export const spiel = (h, g, tore, extra = {}) => ({
   id: `g${++nr}`, phase: 'gruppe', gruppe: 'A', platz: 1, heim: { team: h }, gast: { team: g },
-  heimTeam: tore ? h : null, gastTeam: tore ? g : null, tore, neunmeter: null, status: tore ? 'beendet' : 'offen', ...extra,
+  heimTeam: tore ? h : null, gastTeam: tore ? g : null, tore, siebenmeter: null, status: tore ? 'beendet' : 'offen', ...extra,
 });
 export const turnierMit = (spiele, gruppen = { A: [...new Set(spiele.flatMap((s) => [s.heim.team, s.gast.team]))] }, los = {}) =>
   ({ gruppen, spiele, los });

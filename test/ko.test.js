@@ -11,9 +11,9 @@ function achter(platzierungsspiele = true) {
   t.spiele = [...t.spiele, ...koSpiele(t)];
   return t;
 }
-const beende = (t, s, tore, neunmeter = null) => {
+const beende = (t, s, tore, siebenmeter = null) => {
   s.heimTeam = loeseAuf(t, s.heim); s.gastTeam = loeseAuf(t, s.gast);
-  s.tore = tore; s.neunmeter = neunmeter; s.status = 'beendet';
+  s.tore = tore; s.siebenmeter = siebenmeter; s.status = 'beendet';
 };
 const spieleGruppen = (t) => { for (const s of t.spiele.filter((x) => x.phase === 'gruppe')) beende(t, s, nummer(s.heim.team) < nummer(s.gast.team) ? [1, 0] : [0, 1]); };
 const ko = (t) => t.spiele.filter((s) => s.phase !== 'gruppe');
@@ -53,11 +53,11 @@ test('Platzhalter lösen erst nach fertiger Gruppe auf', () => {
   assert.equal(loeseAuf(t, { team: 'x' }), 'x');
 });
 
-test('Sieger: Tore, sonst Neunmeter, sonst offen', () => {
-  const s = { heimTeam: 'a', gastTeam: 'b', tore: [2, 2], neunmeter: [4, 3], status: 'beendet' };
+test('Sieger: Tore, sonst Siebenmeter, sonst offen', () => {
+  const s = { heimTeam: 'a', gastTeam: 'b', tore: [2, 2], siebenmeter: [4, 3], status: 'beendet' };
   assert.equal(sieger(s), 'a'); assert.equal(verlierer(s), 'b');
-  assert.equal(sieger({ ...s, neunmeter: null }), null);
-  assert.equal(sieger({ ...s, tore: [0, 1], neunmeter: null }), 'b');
+  assert.equal(sieger({ ...s, siebenmeter: null }), null);
+  assert.equal(sieger({ ...s, tore: [0, 1], siebenmeter: null }), 'b');
   assert.equal(sieger({ ...s, status: 'laeuft' }), null);
 });
 

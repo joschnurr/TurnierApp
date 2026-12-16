@@ -68,16 +68,16 @@ test('Anpfiff eines zweiten Spiels, solange eines läuft, wird abgelehnt; K.-o. 
   assert.throws(() => anpfiff(neuesTurnier(basis()), ko.id, 0), /steht noch nicht fest/);
 });
 
-test('K.-o.-Unentschieden verlangt Neunmeter', () => {
+test('K.-o.-Unentschieden verlangt Siebenmeter', () => {
   let t = neuesTurnier(basis());
   // die kleinere Team-Nummer gewinnt → eindeutige Tabellen ohne Losentscheid
   const nr = (id) => Number(id.slice(1));
   for (const s of t.spiele.filter((x) => x.phase === 'gruppe')) t = setzeErgebnis(t, s.id, nr(s.heim.team) < nr(s.gast.team) ? [1, 0] : [0, 1]);
   const hf = t.spiele.find((s) => s.phase === 'hf');
   t = anpfiff(t, hf.id, 0);
-  assert.throws(() => abpfiff(t, hf.id), /Neunmeter/);
+  assert.throws(() => abpfiff(t, hf.id), /Siebenmeter/);
   t = abpfiff(t, hf.id, [5, 4]);
-  assert.deepEqual(t.spiele.find((s) => s.id === hf.id).neunmeter, [5, 4]);
+  assert.deepEqual(t.spiele.find((s) => s.id === hf.id).siebenmeter, [5, 4]);
 });
 
 test('setzeLos, dupliziere ohne Ergebnisse', () => {

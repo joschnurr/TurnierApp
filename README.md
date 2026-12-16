@@ -15,8 +15,9 @@ und funktioniert danach offline – die Daten bleiben auf dem Gerät.
   Tageswertung über alle Runden (auch im PDF).
 - Uhr im Vollbild, Spielzeit frei (z. B. 7:00), Endsignal (Pfiff, Hupe, Gong) und Countdown-Ton
   für die letzten x Sekunden; der Bildschirm bleibt an.
-- Tabelle: Punkte, Tordifferenz, Tore, direkter Vergleich, Los. Unentschieden im K.-o.-Spiel →
-  Neunmeterschießen.
+- Tabelle: Punkte, Tordifferenz, Tore, direkter Vergleich; bleibt es gleich, entscheidet ein
+  Siebenmeterschießen (wird eingetragen und im PDF vermerkt). Unentschieden im K.-o.-Spiel →
+  Siebenmeterschießen.
 - Siegerbild (Abschlusstabelle im Stadionlook, 1080×1350) zum Teilen; PDF mit Siegerbild,
   Endplatzierung, Tabellen und allen Spielen, direkt über das Teilen-Menü verschicken.
 - Turniere duplizieren, sichern und wieder einlesen.

@@ -71,7 +71,7 @@ export function gruppenSpiele(gruppen) {
   return ordne(kandidaten).map((k, i) => ({
     id: `g${i + 1}`, phase: 'gruppe', gruppe: k.gruppe, platz: 1,
     heim: { team: k.teams[0] }, gast: { team: k.teams[1] }, heimTeam: null, gastTeam: null,
-    tore: null, neunmeter: null, status: 'offen',
+    tore: null, siebenmeter: null, status: 'offen',
   }));
 }
 

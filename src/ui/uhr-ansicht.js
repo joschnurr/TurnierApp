@@ -22,9 +22,9 @@ export function zeigeUhr(wurzel, ctx, id, sid) {
   const stand = el('div', { class: 'spielstand' });
   const steuerung = el('div', { class: 'steuerung' });
   const meldung = el('div', { class: 'fehler', role: 'alert' });
-  const nmH = el('input', { type: 'number', min: '0', inputmode: 'numeric', value: '0', 'aria-label': 'Neunmeter Heim' });
-  const nmG = el('input', { type: 'number', min: '0', inputmode: 'numeric', value: '0', 'aria-label': 'Neunmeter Gast' });
-  const neunmeter = el('div', { class: 'neunmeter', hidden: true }, el('span', {}, 'Neunmeterschießen:'), nmH, el('span', {}, ':'), nmG);
+  const nmH = el('input', { type: 'number', min: '0', inputmode: 'numeric', value: '0', 'aria-label': 'Siebenmeter Heim' });
+  const nmG = el('input', { type: 'number', min: '0', inputmode: 'numeric', value: '0', 'aria-label': 'Siebenmeter Gast' });
+  const siebenmeter = el('div', { class: 'siebenmeter', hidden: true }, el('span', {}, 'Siebenmeterschießen:'), nmH, el('span', {}, ':'), nmG);
   const tonHinweis = el('div', { class: 'ton-hinweis-platz' });
   const rahmen = el('div', { class: 'uhr' });
 
@@ -51,7 +51,7 @@ export function zeigeUhr(wurzel, ctx, id, sid) {
       el('div', { class: 'seite' }, el('div', { class: 'name' }, seitenTeam(t, s, 'heim') ? trikotEl(ctx.doc, teamHex(t, seitenTeam(t, s, 'heim')), 44) : null, seitenName(t, s, 'heim')), s.status === 'laeuft' ? el('div', { class: 'tor-knoepfe' }, torKnopf('heim', -1), torKnopf('heim', 1)) : null),
       el('div', { class: 'tore' }, `${tore[0]} : ${tore[1]}`),
       el('div', { class: 'seite' }, el('div', { class: 'name' }, seitenTeam(t, s, 'gast') ? trikotEl(ctx.doc, teamHex(t, seitenTeam(t, s, 'gast')), 44) : null, seitenName(t, s, 'gast')), s.status === 'laeuft' ? el('div', { class: 'tor-knoepfe' }, torKnopf('gast', -1), torKnopf('gast', 1)) : null));
-    neunmeter.hidden = !(s.status === 'laeuft' && s.phase !== 'gruppe' && tore[0] === tore[1]);
+    siebenmeter.hidden = !(s.status === 'laeuft' && s.phase !== 'gruppe' && tore[0] === tore[1]);
     const anderes = t.uhr && t.uhr.spielId !== sid;
     const start = (text) => el('button', { class: 'gross primaer', 'data-aktion': 'start', onclick: () => versuche(() => {
       dienste.freischalten?.();
@@ -64,7 +64,7 @@ export function zeigeUhr(wurzel, ctx, id, sid) {
       s.status === 'laeuft' && (!uhrVon() || !laeuft(uhrVon())) && !ende ? start('▶ Weiter') : null,
       s.status === 'laeuft' ? el('button', { class: `gross${ende ? ' primaer' : ''}`, 'data-aktion': 'abpfiff', onclick: () => versuche(() => {
         if (!ende && !ctx.fenster.confirm('Spiel vor Ablauf der Zeit beenden?')) return;
-        const nm = neunmeter.hidden ? null : [Number(nmH.value), Number(nmG.value)];
+        const nm = siebenmeter.hidden ? null : [Number(nmH.value), Number(nmG.value)];
         aendere(abpfiff(t, sid, nm));
       }) }, ende ? 'Abpfiff übernehmen' : 'Spiel beenden') : null,
       s.status === 'laeuft' ? el('button', { class: 'gross', 'data-aktion': 'abbrechen', onclick: () => {
@@ -97,7 +97,7 @@ export function zeigeUhr(wurzel, ctx, id, sid) {
     el('div', { class: 'uhr-kopf' },
       el('button', { class: 'kopf-knopf', onclick: () => ctx.navigiere(`#/t/${t.id}`), 'aria-label': 'Zum Spielplan' }, '‹'),
       el('span', {}, `${spielTitel(t, spiel())} · ${t.name}`)),
-    tonHinweis, anzeige, stand, neunmeter, meldung, steuerung);
+    tonHinweis, anzeige, stand, siebenmeter, meldung, steuerung);
   wurzel.append(rahmen);
   zeichne();
 

@@ -4,9 +4,16 @@ import { farbeAusName } from './farben.js';
 const SCHLUESSEL = 'turnierapp.turniere';
 
 // Ältere Turniere nachziehen: Teams ohne Farbe bekommen sie aus dem Namen („Blau“ → blau).
+// Und: bis 0.3 hieß das Feld „neunmeter“, seitdem „siebenmeter“.
 export function parseTurnier(t) {
-  if (t.teams.every((x) => 'farbe' in x)) return t;
-  return { ...t, teams: t.teams.map((x) => ('farbe' in x ? x : { ...x, farbe: farbeAusName(x.name)?.id ?? null })) };
+  let neu = t;
+  if (!t.teams.every((x) => 'farbe' in x)) {
+    neu = { ...neu, teams: t.teams.map((x) => ('farbe' in x ? x : { ...x, farbe: farbeAusName(x.name)?.id ?? null })) };
+  }
+  if (t.spiele.some((s) => 'neunmeter' in s)) {
+    neu = { ...neu, spiele: t.spiele.map(({ neunmeter, ...s }) => ('siebenmeter' in s ? s : { ...s, siebenmeter: neunmeter ?? null })) };
+  }
+  return neu;
 }
 
 // Mindestform eines Turniers – unvollständige Einträge würden die Oberfläche zum Absturz bringen.

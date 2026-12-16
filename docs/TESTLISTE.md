@@ -19,6 +19,6 @@ Je einmal auf einem iPhone (Safari) und einem Android-Handy (Chrome) durchgehen.
 - [ ] App mitten im Spiel schließen und neu öffnen → Restzeit stimmt.
 
 ## Ergebnis und PDF
-- [ ] Ganzes 8er-Turnier durchspielen (Ergebnisse per ✎ reicht), Halbfinale mit Unentschieden → Neunmeter.
+- [ ] Ganzes 8er-Turnier durchspielen (Ergebnisse per ✎ reicht), Halbfinale mit Unentschieden → Siebenmeter.
 - [ ] Reiter Ergebnis → „PDF erstellen und teilen“ → Teilen-Menü erscheint, PDF in WhatsApp/Mail lesbar.
 - [ ] Sichern → Datei landet in „Dateien“/Downloads; Importieren auf anderem Gerät klappt.

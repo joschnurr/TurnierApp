@@ -6,6 +6,7 @@ export { rundenVon } from './spielplan.js';
 import { koSpiele, loeseAuf } from './ko.js';
 import { neueUhr, starte, pausiere } from './uhr.js';
 import { farbeVon } from './farben.js';
+import { tabelle } from './tabelle.js';
 
 export const neueId = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
 const norm = (s) => String(s ?? '').trim();
@@ -104,24 +105,24 @@ export function tor(turnier, spielId, seite, delta) {
   return t;
 }
 
-const pruefeKoUnentschieden = (s, neunmeter) => {
-  if (s.phase !== 'gruppe' && s.tore[0] === s.tore[1] && (!neunmeter || neunmeter[0] === neunmeter[1])) {
-    throw new Error('Unentschieden im K.-o.-Spiel: bitte das Neunmeterschießen eintragen.');
+const pruefeKoUnentschieden = (s, siebenmeter) => {
+  if (s.phase !== 'gruppe' && s.tore[0] === s.tore[1] && (!siebenmeter || siebenmeter[0] === siebenmeter[1])) {
+    throw new Error('Unentschieden im K.-o.-Spiel: bitte das Siebenmeterschießen eintragen.');
   }
 };
 
-export function abpfiff(turnier, spielId, neunmeter = null) {
+export function abpfiff(turnier, spielId, siebenmeter = null) {
   const t = kopie(turnier);
   const s = finde(t, spielId);
   if (!s.tore) s.tore = [0, 0];
-  pruefeKoUnentschieden(s, neunmeter);
-  Object.assign(s, { status: 'beendet', neunmeter: s.phase === 'gruppe' ? null : neunmeter });
+  pruefeKoUnentschieden(s, siebenmeter);
+  Object.assign(s, { status: 'beendet', siebenmeter: s.phase === 'gruppe' ? null : siebenmeter });
   if (t.uhr?.spielId === spielId) t.uhr = null;
   return t;
 }
 
 // Ergebnis eintragen oder korrigieren (auch ohne Uhr). Ein offenes Spiel bekommt dabei seine Paarung.
-export function setzeErgebnis(turnier, spielId, tore, neunmeter = null) {
+export function setzeErgebnis(turnier, spielId, tore, siebenmeter = null) {
   const t = kopie(turnier);
   const s = finde(t, spielId);
   if (s.heimTeam === null) {
@@ -130,8 +131,8 @@ export function setzeErgebnis(turnier, spielId, tore, neunmeter = null) {
     s.heimTeam = h; s.gastTeam = g;
   }
   s.tore = tore.map((x) => Math.max(0, Math.trunc(Number(x) || 0)));
-  pruefeKoUnentschieden(s, neunmeter);
-  s.neunmeter = s.phase === 'gruppe' || s.tore[0] !== s.tore[1] ? null : neunmeter;
+  pruefeKoUnentschieden(s, siebenmeter);
+  s.siebenmeter = s.phase === 'gruppe' || s.tore[0] !== s.tore[1] ? null : siebenmeter;
   s.status = 'beendet';
   if (t.uhr?.spielId === spielId) t.uhr = null;
   return t;
@@ -171,7 +172,7 @@ export function bearbeite(turnier, e) {
 export function abbrechen(turnier, spielId) {
   const t = kopie(turnier);
   const s = finde(t, spielId);
-  Object.assign(s, { status: 'offen', tore: null, neunmeter: null, heimTeam: null, gastTeam: null });
+  Object.assign(s, { status: 'offen', tore: null, siebenmeter: null, heimTeam: null, gastTeam: null });
   if (t.uhr?.spielId === spielId) t.uhr = null;
   return t;
 }
@@ -196,4 +197,23 @@ export function neueRunde(turnier, { spielzeitSek, pauseSek, start }, zufall = M
     return { ...s, id: `r${nr}-${s.id}`, runde: nr, ...(getauscht ? { heim: s.gast, gast: s.heim } : {}) };
   });
   return { ...structuredClone(turnier), runden: [...runden, { nr, spielzeitSek, pauseSek, start }], spiele: [...structuredClone(turnier.spiele), ...neu] };
+}
+
+// Entscheidungs-Siebenmeterschießen bei Gleichstand zweier Mannschaften in der Tabelle: Der Sieger
+// kommt in der Los-Reihenfolge vor den Verlierer; das Ergebnis wird für Anzeige und PDF festgehalten.
+export function setzeSiebenmeter(turnier, gruppe, [a, b], [ta, tb]) {
+  const [x, y] = [Math.trunc(Number(ta)), Math.trunc(Number(tb))];
+  if (!(x >= 0 && y >= 0) || x === y) throw new Error('Das Siebenmeterschießen braucht einen Sieger.');
+  // Gleichstand ohne eine frühere Entscheidung dieser beiden prüfen (Korrektur erlaubt)
+  const ohne = { ...turnier, los: { ...turnier.los, [gruppe]: (turnier.los?.[gruppe] ?? []).filter((id) => id !== a && id !== b) } };
+  const offen = tabelle(ohne, gruppe).offen;
+  if (!offen.some((g) => g.includes(a) && g.includes(b))) throw new Error('Zwischen diesen Mannschaften besteht kein Gleichstand.');
+  const [sieger, verlierer] = x > y ? [a, b] : [b, a];
+  const los = (turnier.los?.[gruppe] ?? []).filter((id) => id !== sieger && id !== verlierer);
+  const paar = (e) => e.gruppe === gruppe && e.teams.includes(a) && e.teams.includes(b);
+  return {
+    ...turnier,
+    los: { ...turnier.los, [gruppe]: [...los, sieger, verlierer] },
+    entscheidungen: [...(turnier.entscheidungen ?? []).filter((e) => !paar(e)), { gruppe, teams: [a, b], tore: [x, y] }],
+  };
 }

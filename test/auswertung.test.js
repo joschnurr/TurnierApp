@@ -32,7 +32,7 @@ test('Auswertung eines kompletten 8er-Turniers', () => {
   assert.equal(a.spiele.length, 18);
   assert.equal(a.spiele[0].zeit, '10:00');
   const finale = a.spiele.find((s) => s.phaseText === 'Finale');
-  assert.equal(finale.ergebnis, '2:2 (4:3 n. N.)');
+  assert.equal(finale.ergebnis, '2:2 (4:3 n. 7m)');
   assert.ok(a.spiele.every((s) => namen.includes(s.heim) && namen.includes(s.gast)));
 });
 

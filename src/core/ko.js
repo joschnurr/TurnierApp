@@ -36,7 +36,7 @@ export function koSpiele(turnier) {
   const ref = (r) => ('sieger' in r ? { sieger: id(r.sieger) } : 'verlierer' in r ? { verlierer: id(r.verlierer) } : r);
   return roh.map(([phase, heim, gast], i) => ({
     id: id(i), phase, gruppe: null, platz: 1, heim: ref(heim), gast: ref(gast),
-    heimTeam: null, gastTeam: null, tore: null, neunmeter: null, status: 'offen',
+    heimTeam: null, gastTeam: null, tore: null, siebenmeter: null, status: 'offen',
   }));
 }
 
@@ -44,8 +44,8 @@ export function sieger(spiel) {
   if (spiel.status !== 'beendet' || !spiel.tore || !spiel.heimTeam || !spiel.gastTeam) return null;
   const [h, a] = spiel.tore;
   if (h !== a) return h > a ? spiel.heimTeam : spiel.gastTeam;
-  if (!spiel.neunmeter || spiel.neunmeter[0] === spiel.neunmeter[1]) return null;
-  return spiel.neunmeter[0] > spiel.neunmeter[1] ? spiel.heimTeam : spiel.gastTeam;
+  if (!spiel.siebenmeter || spiel.siebenmeter[0] === spiel.siebenmeter[1]) return null;
+  return spiel.siebenmeter[0] > spiel.siebenmeter[1] ? spiel.heimTeam : spiel.gastTeam;
 }
 
 export function verlierer(spiel) {

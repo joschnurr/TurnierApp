@@ -88,7 +88,7 @@ test('Abpfiff übernimmt das Ergebnis; „Nächstes Spiel“ öffnet das folgend
   assert.equal(s.window.location.hash, `#/t/${t.id}/spiel/g2`);
 });
 
-test('K.-o.-Unentschieden verlangt Neunmeter vor der Übernahme', () => {
+test('K.-o.-Unentschieden verlangt Siebenmeter vor der Übernahme', () => {
   let t = turnier();
   for (const x of t.spiele.filter((y) => y.phase === 'gruppe')) t = setzeErgebnis(t, x.id, nr(x.heim.team) < nr(x.gast.team) ? [1, 0] : [0, 1]);
   const hf = t.spiele.find((x) => x.phase === 'hf');
@@ -96,12 +96,12 @@ test('K.-o.-Unentschieden verlangt Neunmeter vor der Übernahme', () => {
   s.klick('[data-aktion="start"]');
   s.spule(421_000);
   s.klick('[data-aktion="abpfiff"]');
-  assert.match(s.$('.fehler').textContent, /Neunmeter/);
+  assert.match(s.$('.fehler').textContent, /Siebenmeter/);
   assert.equal(gespeichert(s).spiele.find((x) => x.id === hf.id).status, 'laeuft');
-  const [h, g] = s.$$('.neunmeter input');
+  const [h, g] = s.$$('.siebenmeter input');
   s.tippe(h, '4'); s.tippe(g, '2');
   s.klick('[data-aktion="abpfiff"]');
-  assert.deepEqual(gespeichert(s).spiele.find((x) => x.id === hf.id).neunmeter, [4, 2]);
+  assert.deepEqual(gespeichert(s).spiele.find((x) => x.id === hf.id).siebenmeter, [4, 2]);
 });
 
 test('Bildschirm wird wach gehalten und beim Verlassen freigegeben', async () => {

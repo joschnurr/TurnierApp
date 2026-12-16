@@ -33,6 +33,7 @@ export function auswertung(turnier) {
     vorlaeufig: !turnier.spiele.every((s) => s.status === 'beendet'),
     mitGruppen: turnier.modus !== 'liga' || gruppen.length > 1,
     mehrereRunden: rundenVon(turnier).length > 1,
+    hinweise: (turnier.entscheidungen ?? []).map((e) => `Gleichstand ${teamName(turnier, e.teams[0])} – ${teamName(turnier, e.teams[1])}: entschieden durch Siebenmeterschießen ${e.tore[0]}:${e.tore[1]}`),
     platzierung: endplatzierung(turnier).map((p) => ({ rang: p.rang, name: teamName(turnier, p.teamId), hex: teamHex(turnier, p.teamId) })),
     tabellen: tabellenListe(turnier, gruppen, zeile),
     spiele: turnier.spiele.map((s) => ({
