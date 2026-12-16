@@ -36,7 +36,8 @@ export function zeigeEinrichten(wurzel, ctx, id) {
   const start = el('input', { id: 'f-start', type: 'time', value: v?.start ?? '10:00' });
   const spielzeit = el('input', { id: 'f-spielzeit', value: v ? mmss(v.spielzeitSek) : '7:00', inputmode: 'numeric' });
   const pause = el('input', { id: 'f-pause', value: v ? mmss(v.pauseSek) : '2:00', inputmode: 'numeric' });
-  const modus = el('select', { id: 'f-modus' }, el('option', { value: 'liga' }, 'Jeder gegen jeden'), el('option', { value: 'gruppen-ko' }, 'Gruppen + K.-o.-Runde (ab 5 Mannschaften)'));
+  const gruppenOption = el('option', { value: 'gruppen-ko' }, 'Gruppen + K.-o.-Runde');
+  const modus = el('select', { id: 'f-modus' }, el('option', { value: 'liga' }, 'Jeder gegen jeden'), gruppenOption);
   const gruppen = el('select', { id: 'f-gruppen' }, el('option', { value: '2' }, '2 Gruppen'), el('option', { value: '4' }, '4 Gruppen'));
   const finale = el('input', { id: 'f-finale', type: 'checkbox', checked: Boolean(v?.finale) });
   const platzierung = el('input', { id: 'f-platzierung', type: 'checkbox', checked: v ? Boolean(v.platzierungsspiele) : true });
@@ -67,9 +68,11 @@ export function zeigeEinrichten(wurzel, ctx, id) {
   const MIN_GRUPPEN = 5;
   const zeigePlatzierung = () => {
     const n = zustand.teams.length;
-    const gruppenOption = modus.querySelector('option[value="gruppen-ko"]');
-    gruppenOption.disabled = n < MIN_GRUPPEN;
-    if (n < MIN_GRUPPEN && modus.value === 'gruppen-ko') modus.value = 'liga';
+    // Unter 5 Mannschaften gar nicht anbieten (eine nur ausgegraute Option zeigt iOS trotzdem an).
+    if (n < MIN_GRUPPEN) {
+      if (modus.value === 'gruppen-ko') modus.value = 'liga';
+      gruppenOption.remove();
+    } else if (!gruppenOption.parentNode) modus.append(gruppenOption);
     const liga = modus.value === 'liga';
     gruppenZeile.hidden = liga; finaleZeile.hidden = !liga; auslosungZeile.hidden = liga;
     const groessen = gruppen.value !== '2' ? [] : zustand.vonHand

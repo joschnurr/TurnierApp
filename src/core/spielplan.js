@@ -64,11 +64,78 @@ function ordne(kandidaten) {
   return folge;
 }
 
+// Fairness eines Spielplans (kleiner = besser). Je Mannschaft zählen die Pausen zwischen ihren
+// Spielen (in Spielen gemessen): Erst so wenig direkt aufeinanderfolgende Spiele wie möglich,
+// davon keine Mannschaft öfter als nötig; dann möglichst gleich lange Pausen – je Mannschaft
+// und zwischen den Mannschaften.
+export function planKosten(folge) {
+  const pos = new Map();
+  folge.forEach((k, i) => { for (const t of k.teams) { if (!pos.has(t)) pos.set(t, []); pos.get(t).push(i); } });
+  let doppelt = 0; let maxDoppelt = 0;
+  const pausen = [];
+  for (const p of pos.values()) {
+    let d = 0;
+    for (let i = 1; i < p.length; i++) { const g = p[i] - p[i - 1] - 1; if (g === 0) d++; pausen.push(g); }
+    doppelt += d; if (d > maxDoppelt) maxDoppelt = d;
+  }
+  // Gleichmäßigkeit: quadrierte Abweichung jeder Pause vom Durchschnitt aller Pausen
+  const mittel = pausen.reduce((a, g) => a + g, 0) / (pausen.length || 1);
+  const abweichung = pausen.reduce((a, g) => a + (g - mittel) ** 2, 0);
+  return doppelt * 1000 + maxDoppelt * 300 + abweichung * 4;
+}
+
+// Nachbessern durch Vertauschen zweier Spiele, solange es besser wird.
+function abstieg(folge) {
+  const beste = [...folge]; let kosten = planKosten(beste);
+  const n = beste.length;
+  const maxDurchgaenge = n > 60 ? 3 : 30;
+  for (let d = 0, besser = true; besser && d < maxDurchgaenge; d++) {
+    besser = false;
+    for (let i = 0; i < n - 1; i++) {
+      for (let j = i + 1; j < n; j++) {
+        [beste[i], beste[j]] = [beste[j], beste[i]];
+        const k = planKosten(beste);
+        if (k < kosten) { kosten = k; besser = true; } else [beste[i], beste[j]] = [beste[j], beste[i]];
+      }
+    }
+  }
+  return { folge: beste, kosten };
+}
+
+// Fester Zufall (mulberry32): gleicher Spielplan bei gleicher Eingabe.
+function zufallszahlen(saat) {
+  let a = saat >>> 0;
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+// Abkühlverfahren (Simulated Annealing) ab dem gefundenen Plan: zufällige Tausche, anfangs auch
+// verschlechternde, später nur noch verbessernde; danach ein letzter Abstieg. Fester Zufall, also
+// gleicher Plan bei gleicher Eingabe. Rechenaufwand begrenzt (16 Teams in einer Gruppe ≈ 1–2 s).
+function gleicheAus(folge) {
+  const n = folge.length;
+  if (n < 3) return folge;
+  const zufall = zufallszahlen(n * 7919);
+  let aktuell = [...folge]; let kosten = planKosten(aktuell);
+  let beste = [...aktuell]; let besteKosten = kosten;
+  const schritte = n <= 40 ? 40000 : n <= 80 ? 15000 : 6000;
+  for (let s = 0; s < schritte && besteKosten > 0; s++) {
+    const temp = 40 * (1 - s / schritte) + 0.3;
+    const i = Math.floor(zufall() * n); let j = Math.floor(zufall() * (n - 1)); if (j >= i) j++;
+    [aktuell[i], aktuell[j]] = [aktuell[j], aktuell[i]];
+    const k = planKosten(aktuell);
+    if (k <= kosten || zufall() < Math.exp((kosten - k) / temp)) {
+      kosten = k;
+      if (k < besteKosten) { besteKosten = k; beste = [...aktuell]; }
+    } else [aktuell[i], aktuell[j]] = [aktuell[j], aktuell[i]];
+  }
+  return abstieg(beste).folge;
+}
+
 export function gruppenSpiele(gruppen) {
   let nr = 0;
   const kandidaten = Object.entries(gruppen).flatMap(([gruppe, ids]) =>
     jederGegenJeden(ids).map(([h, g]) => ({ gruppe, teams: [h, g], nr: nr++ })));
-  return ordne(kandidaten).map((k, i) => ({
+  return gleicheAus(ordne(kandidaten)).map((k, i) => ({
     id: `g${i + 1}`, phase: 'gruppe', gruppe: k.gruppe, platz: 1,
     heim: { team: k.teams[0] }, gast: { team: k.teams[1] }, heimTeam: null, gastTeam: null,
     tore: null, siebenmeter: null, status: 'offen',

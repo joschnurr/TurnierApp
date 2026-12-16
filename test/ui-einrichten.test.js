@@ -64,18 +64,21 @@ test('Platzierungsspiele nur anbieten, wenn möglich; ausgeblendet heißt aus', 
   assert.equal(t.spiele.filter((x) => x.phase === 'p5' || x.phase === 'p7').length, 0);
 });
 
-test('unter 5 Mannschaften: Gruppenmodus gesperrt, zurück auf jeder gegen jeden', () => {
+test('unter 5 Mannschaften: Gruppenmodus nicht angeboten, zurück auf jeder gegen jeden', () => {
   const s = neueSeite();
   s.app.navigiere('#/neu');
-  const option = s.$('#f-modus option[value="gruppen-ko"]');
-  assert.equal(option.disabled, true);
+  const gruppenOption = () => s.$('#f-modus option[value="gruppen-ko"]');
+  assert.equal(gruppenOption(), null);
+  assert.deepEqual(s.$$('#f-modus option').map((o) => o.value), ['liga']);
   s.klick('[data-aktion="team-plus"]');
-  assert.equal(option.disabled, false);
+  assert.ok(gruppenOption());
   s.tippe('#f-modus', 'gruppen-ko');
+  assert.equal(s.$('#f-gruppen').closest('label').hidden, false);
   s.klick(s.$$('[data-aktion="team-weg"]')[0]);
-  assert.equal(option.disabled, true);
+  assert.equal(gruppenOption(), null);
   assert.equal(s.$('#f-modus').value, 'liga');
   assert.equal(s.$('#f-gruppen').closest('label').hidden, true);
+  assert.equal(s.$('#f-platzierung').closest('label').hidden, true);
 });
 
 test('8 Mannschaften anlegen → gespeichert mit 18 Spielen, weiter zum Turnier', () => {

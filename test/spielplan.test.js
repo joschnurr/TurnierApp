@@ -63,3 +63,40 @@ test('verschiebe ändert nur die Reihenfolge', () => {
   assert.equal(n[0].id, 'g5');
   assert.deepEqual(n.map((x) => x.id).sort(), s.map((x) => x.id).sort());
 });
+
+// Pausen je Mannschaft (in Spielen) aus einer Spielfolge
+const pausenVon = (spiele) => {
+  const pos = new Map();
+  spiele.forEach((s, i) => { for (const t of [s.heim.team, s.gast.team]) pos.set(t, [...(pos.get(t) ?? []), i]); });
+  return [...pos.values()].map((p) => p.slice(1).map((x, i) => x - p[i] - 1));
+};
+const gr = (n, p) => Array.from({ length: n }, (_, i) => `${p}${i + 1}`);
+
+test('4 Mannschaften: so wenig Spiele direkt hintereinander wie möglich (2), keine Mannschaft doppelt betroffen', () => {
+  const p = pausenVon(gruppenSpiele({ A: gr(4, 't') }));
+  assert.equal(p.flat().filter((g) => g === 0).length, 2);
+  assert.ok(p.every((x) => x.filter((g) => g === 0).length <= 1));
+});
+
+test('gleichmäßige Pausen: keine Doppelspiele, je Mannschaft höchstens 2–3 Spiele Unterschied', () => {
+  for (const [name, gruppen, spreizung] of [
+    ['5 Liga', { A: gr(5, 't') }, 1], ['6 Liga', { A: gr(6, 't') }, 2], ['8 Liga', { A: gr(8, 't') }, 3],
+    ['2x3', { A: gr(3, 'a'), B: gr(3, 'b') }, 2], ['2x4', { A: gr(4, 'a'), B: gr(4, 'b') }, 2],
+    ['4x4', { A: gr(4, 'a'), B: gr(4, 'b'), C: gr(4, 'c'), D: gr(4, 'd') }, 2],
+  ]) {
+    const p = pausenVon(gruppenSpiele(gruppen));
+    assert.ok(p.flat().every((g) => g > 0), `${name}: Doppelspiel`);
+    for (const x of p) assert.ok(Math.max(...x) - Math.min(...x) <= spreizung, `${name}: ${x}`);
+  }
+});
+
+test('2 Gruppen à 4: jede Mannschaft pausiert 2 bis 4 Spiele', () => {
+  const p = pausenVon(gruppenSpiele({ A: gr(4, 'a'), B: gr(4, 'b') })).flat();
+  assert.ok(Math.min(...p) >= 2 && Math.max(...p) <= 4, String(p));
+});
+
+test('Spielplan ist reproduzierbar (gleiche Eingabe, gleiche Folge)', () => {
+  const a = gruppenSpiele({ A: gr(6, 't') }).map((s) => `${s.heim.team}-${s.gast.team}`);
+  const b = gruppenSpiele({ A: gr(6, 't') }).map((s) => `${s.heim.team}-${s.gast.team}`);
+  assert.deepEqual(a, b);
+});
