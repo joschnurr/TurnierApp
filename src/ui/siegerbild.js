@@ -2,7 +2,7 @@
 // Alles ist Grafik – kein Foto, keine Emoji –, damit es auf jedem Gerät gleich aussieht.
 import { siegerbildDaten } from '../core/siegerbild-daten.js';
 import { trikotPunkte } from '../core/trikot-form.js';
-import { istHell } from '../core/farben.js';
+import { istHell, verlaufVon } from '../core/farben.js';
 
 export const BREITE = 1080;
 export const HOEHE = 1350;
@@ -80,19 +80,32 @@ function pokal(c, x, y, s) {
   c.restore();
 }
 
-function ball(c, x, y, r) {
+// Ball wie im App-Icon: Glanzverlauf, Mittelfünfeck mit Nähten, angeschnittene Außenfelder.
+function ball(c, x, y, r, ring = null) {
+  const dunkel = '#16202a';
   c.save();
-  c.fillStyle = verlauf(c, x - r, y - r, x + r, y + r, ['#ffffff', '#d9d9d9', '#8d8d8d']);
-  c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#111';
+  const glanz = c.createRadialGradient(x - r * 0.24, y - r * 0.36, r * 0.05, x - r * 0.24, y - r * 0.36, r * 1.5);
+  glanz.addColorStop(0, '#ffffff'); glanz.addColorStop(0.47, '#eef0f2'); glanz.addColorStop(0.67, '#b9bec4'); glanz.addColorStop(1, '#8d939a');
+  c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = glanz; c.fill();
+  c.clip();
   const fuenfeck = (cx, cy, rr, dreh) => {
     c.beginPath();
     for (let i = 0; i < 5; i++) { const w = dreh + (i * 2 * Math.PI) / 5; c[i ? 'lineTo' : 'moveTo'](cx + rr * Math.cos(w), cy + rr * Math.sin(w)); }
-    c.closePath(); c.fill();
+    c.closePath(); c.fillStyle = dunkel; c.fill();
   };
-  fuenfeck(x, y, r * 0.34, -Math.PI / 2);
-  for (let i = 0; i < 5; i++) { const w = -Math.PI / 2 + (i * 2 * Math.PI) / 5; fuenfeck(x + r * 0.82 * Math.cos(w), y + r * 0.82 * Math.sin(w), r * 0.22, w + Math.PI / 2); }
+  fuenfeck(x, y, r * 0.33, -Math.PI / 2);
+  c.strokeStyle = dunkel; c.lineWidth = r * 0.05; c.lineCap = 'round';
+  for (let i = 0; i < 5; i++) {
+    const w = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+    c.beginPath(); c.moveTo(x + r * 0.33 * Math.cos(w), y + r * 0.33 * Math.sin(w)); c.lineTo(x + r * 0.72 * Math.cos(w), y + r * 0.72 * Math.sin(w)); c.stroke();
+    fuenfeck(x + r * 0.95 * Math.cos(w), y + r * 0.95 * Math.sin(w), r * 0.27, w + Math.PI / 2 + Math.PI / 5);
+  }
+  // leichter Schatten unten rechts für Rundung
+  const schatten = c.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.6, x, y, r * 1.05);
+  schatten.addColorStop(0, 'rgba(0,0,0,0)'); schatten.addColorStop(1, 'rgba(0,0,0,0.28)');
+  c.fillStyle = schatten; c.fillRect(x - r, y - r, 2 * r, 2 * r);
   c.restore();
+  if (ring) { c.save(); c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.strokeStyle = ring; c.lineWidth = r * 0.12; c.stroke(); c.restore(); }
 }
 
 function lorbeer(c, x, y, r, farbe, seite) {
@@ -123,7 +136,13 @@ function trikot(c, x, y, s, hex) {
   c.beginPath();
   trikotPunkte(x, y, s).forEach(([px, py], i) => c[i ? 'lineTo' : 'moveTo'](px, py));
   c.closePath();
-  c.fillStyle = hex ?? '#9aa3ad'; c.fill();
+  const streifen = verlaufVon(hex);
+  if (streifen) {
+    const g = c.createLinearGradient(x, y, x + s, y);
+    streifen.forEach((farbe, i) => { g.addColorStop(i / streifen.length, farbe); g.addColorStop((i + 1) / streifen.length, farbe); });
+    c.fillStyle = g;
+  } else c.fillStyle = hex ?? '#9aa3ad';
+  c.fill();
   c.lineWidth = Math.max(2, s * 0.05); c.strokeStyle = hex && istHell(hex) ? '#5b6470' : 'rgba(255,255,255,0.85)'; c.stroke();
   c.restore();
 }
@@ -228,7 +247,7 @@ export function zeichneSiegerbild(c, daten) {
   c.fillStyle = verlauf(c, 120, 0, 440, 0, ['rgba(242,201,76,0)', GOLD[1]]); c.fillRect(120, 383, 320, 4);
   c.fillStyle = verlauf(c, 640, 0, 960, 0, [GOLD[1], 'rgba(242,201,76,0)']); c.fillRect(640, 383, 320, 4);
   lorbeer(c, BREITE / 2, 385, 62, GOLD[1], 1); lorbeer(c, BREITE / 2, 385, 62, GOLD[1], -1);
-  ball(c, BREITE / 2, 385, 34);
+  ball(c, BREITE / 2, 385, 34, GOLD[1]);
 
   // Zeilen: bis 8 Mannschaften volle Höhe, darüber schmaler
   // Platz für die Siebenmeter-Hinweise unter der Tabelle abziehen

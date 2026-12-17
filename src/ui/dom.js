@@ -24,3 +24,9 @@ export const datumDeutsch = (iso) => { const [j, m, t] = String(iso).split('-');
 
 // Heutiges Datum in Ortszeit (toISOString wäre UTC – kurz nach Mitternacht noch „gestern“).
 export const heuteLokal = (fenster = globalThis) => { const d = new fenster.Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+// Startzeit-Vorschlag: jetzt, aufgerundet auf die nächsten 5 Minuten (hh:mm).
+export function naechsteFuenfMinuten(datum) {
+  const min = Math.ceil((datum.getHours() * 60 + datum.getMinutes() + (datum.getSeconds() > 0 ? 1 : 0)) / 5) * 5 % (24 * 60);
+  return `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+}

@@ -16,7 +16,7 @@ test('jede Auswahl bietet nur freie Farben und die eigene an', () => {
     const o = optionen(w);
     assert.ok(o.includes(belegt[i]), 'eigene Farbe fehlt');
     for (const [j, f] of belegt.entries()) if (j !== i) assert.ok(!o.includes(f), `fremde Farbe ${f} angeboten`);
-    assert.equal(o.length, 16 - 3);
+    assert.equal(o.length, 17 - 3); // 17 Farben (16 einfarbige + Bunt), 3 bei den anderen vergeben
   }
   // Farbe wechseln: die alte wird für die anderen wieder frei, die neue verschwindet bei ihnen
   const alt = wahl()[0].value;

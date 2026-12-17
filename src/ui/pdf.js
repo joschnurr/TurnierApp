@@ -3,7 +3,7 @@ import { jsPDF } from 'jspdf';
 import { auswertung, pdfText } from '../core/auswertung.js';
 import { koBaum } from '../core/ko-baum.js';
 import { trikotPunkte } from '../core/trikot-form.js';
-import { istHell } from '../core/farben.js';
+import { istHell, verlaufVon } from '../core/farben.js';
 
 const RAND = 15; const BREITE = 210; const UNTEN = 280;
 const GRUEN = [11, 107, 58];
@@ -13,6 +13,18 @@ function pdfTrikot(doc, x, y, g, hex) {
   if (!hex) return;
   const p = trikotPunkte(x, y, g);
   const segmente = p.slice(1).map(([px, py], i) => [px - p[i][0], py - p[i][1]]);
+  const streifen = verlaufVon(hex);
+  if (streifen) {
+    // Bunt: Streifen, auf die Trikotform zugeschnitten
+    doc.saveGraphicsState();
+    doc.lines(segmente, p[0][0], p[0][1], [1, 1], null, true);
+    doc.clip(); doc.discardPath();
+    streifen.forEach((farbe, i) => { doc.setFillColor(...rgb(farbe)); doc.rect(x + (i * g) / streifen.length, y, g / streifen.length + 0.05, g, 'F'); });
+    doc.restoreGraphicsState();
+    doc.setDrawColor(110, 116, 128); doc.setLineWidth(0.2);
+    doc.lines(segmente, p[0][0], p[0][1], [1, 1], 'S', true);
+    return;
+  }
   doc.setFillColor(...rgb(hex)); doc.setDrawColor(...(istHell(hex) ? [110, 116, 128] : rgb(hex))); doc.setLineWidth(0.2);
   doc.lines(segmente, p[0][0], p[0][1], [1, 1], 'FD', true);
 }

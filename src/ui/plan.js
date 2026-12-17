@@ -9,6 +9,7 @@ import { spielTitel, teamName, seitenName, ergebnisText, teamHex, seitenTeam } f
 import { trikotEl } from './trikot.js';
 import { zeitwahl } from './zeitwahl.js';
 import { koBaum } from '../core/ko-baum.js';
+import { siegerbildDaten } from '../core/siegerbild-daten.js';
 
 export { spielTitel, teamName, platzhalter, seitenName, ergebnisText } from '../core/texte.js';
 
@@ -201,7 +202,10 @@ export function zeigePlan(wurzel, ctx, id, reiter = 'plan') {
     const fertig = t.spiele.every((s) => s.status === 'beendet');
     return el('div', {},
       el('h2', {}, `${rundenVon(t).length > 1 ? 'Tageswertung: ' : ''}${fertig ? 'Endplatzierung' : 'Platzierung (vorläufig)'}`),
-      el('ol', { class: 'platzierung' }, endplatzierung(t).map((p) => el('li', { value: String(p.rang) }, trikot(p.teamId), teamName(t, p.teamId)))),
+      // Punkte und Torverhältnis wie im Siegerbild (Tageswertung bzw. eigene Gruppe)
+      el('ol', { class: 'platzierung' }, ((zeilen) => endplatzierung(t).map((p, i) => el('li', { value: String(p.rang) },
+        trikot(p.teamId), el('span', { class: 'name' }, teamName(t, p.teamId)),
+        el('span', { class: 'werte' }, `${zeilen[i].punkte} Pkt · ${zeilen[i].tore}`))))(siegerbildDaten(t).zeilen)),
       (t.entscheidungen ?? []).map((e) => el('p', { class: 'entscheidung' }, `${teamName(t, e.teams[0])} – ${teamName(t, e.teams[1])}: Siebenmeterschießen ${e.tore[0]}:${e.tore[1]}`)),
       el('button', { class: 'gross primaer', 'data-aktion': 'siegerbild', onclick: () => versuche(() => ctx.dienste.siegerbild?.(t)) }, '🏆 Siegerbild teilen'),
       el('button', { class: 'gross', 'data-aktion': 'pdf', onclick: () => versuche(() => ctx.dienste.pdf?.(t)) }, 'PDF erstellen und teilen'));
@@ -224,7 +228,7 @@ export function zeigePlan(wurzel, ctx, id, reiter = 'plan') {
     zeigeLaufend();
     const mitKo = Boolean(koBaum(t));
     if (reiter === 'ko' && !mitKo) reiter = 'plan';
-    reiterleiste.replaceChildren(...[reiterKnopf('plan', 'Spielplan'), reiterKnopf('tabellen', 'Tabellen'), mitKo ? reiterKnopf('ko', 'K.-o.') : null, reiterKnopf('ergebnis', 'Ergebnis')].filter(Boolean));
+    reiterleiste.replaceChildren(...[reiterKnopf('plan', 'Spielplan'), reiterKnopf('tabellen', 'Tabellen'), mitKo ? reiterKnopf('ko', 'Finalrunde') : null, reiterKnopf('ergebnis', 'Ergebnis')].filter(Boolean));
     const ansicht = reiter === 'tabellen' ? tabellenAnsicht() : reiter === 'ergebnis' ? ergebnisAnsicht() : reiter === 'ko' ? koAnsicht() : planAnsicht();
     inhalt.replaceChildren(meldung, ansicht);
   }

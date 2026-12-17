@@ -1,6 +1,6 @@
 // Turnier einrichten: Einstellungen, Mannschaften, Modus, Auslosung.
 import { neuesTurnier, pruefeEinstellungen, einstellungenVon, bearbeite } from '../core/turnier.js';
-import { sekAus, mmss, heuteLokal } from './dom.js';
+import { sekAus, mmss, heuteLokal, naechsteFuenfMinuten } from './dom.js';
 import { zeitwahl } from './zeitwahl.js';
 import { platzierungsText } from '../core/ko.js';
 import { FARBEN, farbeVon } from '../core/farben.js';
@@ -34,7 +34,7 @@ export function zeigeEinrichten(wurzel, ctx, id) {
   const feld = (label, eingabe) => el('label', { class: 'feld' }, el('span', {}, label), eingabe);
   const name = el('input', { id: 'f-name', value: v?.name ?? 'Turnier', autocomplete: 'off' });
   const datum = el('input', { id: 'f-datum', type: 'date', value: v?.datum ?? heute });
-  const start = el('input', { id: 'f-start', type: 'time', value: v?.start ?? '10:00' });
+  const start = el('input', { id: 'f-start', type: 'time', value: v?.start ?? naechsteFuenfMinuten(new ctx.fenster.Date(ctx.jetzt())) });
   const spielzeitWahl = zeitwahl(ctx, { id: 'f-spielzeit', name: 'Spielzeit', sek: v ? v.spielzeitSek : 420, min: 30, vorschlaege: [5, 6, 7, 8, 10, 12] });
   const pauseWahl = zeitwahl(ctx, { id: 'f-pause', name: 'Pause', sek: v ? v.pauseSek : 120, min: 0, vorschlaege: [0, 1, 2, 3, 5] });
   const spielzeit = spielzeitWahl.eingabe; const pause = pauseWahl.eingabe;

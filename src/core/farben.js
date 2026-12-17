@@ -1,4 +1,4 @@
-// Feste Liste der Trikotfarben – 16, also eine eigene Farbe für jede Mannschaft bis zur Höchstzahl. id bleibt stabil (gespeichert), name ist die Anzeige.
+// Feste Liste der Trikotfarben – 16 einfarbige (eine je Mannschaft bis zur Höchstzahl) und „Bunt“. id bleibt stabil (gespeichert), name ist die Anzeige.
 export const FARBEN = Object.freeze([
   { id: 'blau', name: 'Blau', hex: '#1f5fd6' },
   { id: 'gruen', name: 'Grün', hex: '#1fa84a' },
@@ -16,7 +16,13 @@ export const FARBEN = Object.freeze([
   { id: 'braun', name: 'Braun', hex: '#8b5a2b' },
   { id: 'dunkelblau', name: 'Dunkelblau', hex: '#1e2f7a' },
   { id: 'hellgruen', name: 'Hellgrün', hex: '#9be22d' },
+  // Bunt: Trikot in Regenbogen-Streifen; hex ist nur der Stellvertreter für Text und Ränder.
+  { id: 'bunt', name: 'Bunt', hex: '#c13fb0', verlauf: ['#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#8e24aa'] },
 ]);
+
+export const BUNT = FARBEN.find((f) => f.id === 'bunt');
+// Streifenfarben zu einem Farbwert, falls es „Bunt“ ist (sonst null).
+export const verlaufVon = (hex) => (hex && hex === BUNT.hex ? BUNT.verlauf : null);
 
 export const farbeVon = (id) => FARBEN.find((f) => f.id === id) ?? null;
 export const farbeAusName = (name) => FARBEN.find((f) => f.name.toLocaleLowerCase('de') === String(name ?? '').trim().toLocaleLowerCase('de')) ?? null;
