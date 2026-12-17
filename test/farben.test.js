@@ -8,8 +8,11 @@ import { parseTurnier } from '../src/core/speicher.js';
 
 const basis = (extra = {}) => ({ name: 'Cup', datum: '2027-06-01', start: '10:00', spielzeitSek: 420, pauseSek: 120, modus: 'liga', ...extra });
 
-test('Farbliste: 12 Farben mit Name und Farbwert', () => {
-  assert.equal(FARBEN.length, 12);
+test('Farbliste: 16 Farben – eine je Mannschaft bis zur Höchstzahl', () => {
+  assert.equal(FARBEN.length, 16);
+  assert.equal(new Set(FARBEN.map((f) => f.id)).size, 16);
+  assert.equal(new Set(FARBEN.map((f) => f.hex.toLowerCase())).size, 16);
+  assert.deepEqual(FARBEN.slice(12).map((f) => f.name), ['Türkis', 'Braun', 'Dunkelblau', 'Hellgrün']);
   assert.deepEqual(FARBEN.slice(0, 4).map((f) => f.name), ['Blau', 'Grün', 'Weiß', 'Rot']);
   assert.ok(FARBEN.every((f) => /^#[0-9a-f]{6}$/i.test(f.hex) && f.id));
   assert.equal(farbeVon('gruen').name, 'Grün');

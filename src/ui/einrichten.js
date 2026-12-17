@@ -48,6 +48,13 @@ export function zeigeEinrichten(wurzel, ctx, id) {
   const hand = el('input', { id: 'f-hand', type: 'radio', name: 'auslosung', checked: zustand.vonHand });
   if (v) { modus.value = v.modus; if (v.modus !== 'liga') gruppen.value = String(v.gruppenAnzahl); }
   const teamListe = el('ol', { class: 'teams' });
+  const MAX_TEAMS = 16;
+  const plusKnopf = el('button', { 'data-aktion': 'team-plus', onclick: () => {
+    if (zustand.teams.length >= MAX_TEAMS) return;
+    zustand.teams.push({ name: '', farbe: FARBEN.find((f) => !zustand.teams.some((t) => t.farbe === f.id))?.id ?? null, gruppe: 'A' });
+    zeichneTeams();
+  } }, '+ Mannschaft');
+  const plusPlatz = el('div', {});
   const fehler = el('div', { class: 'fehler', role: 'alert' });
   const gruppenNamen = () => ['A', 'B', 'C', 'D'].slice(0, Number(gruppen.value));
 
@@ -55,7 +62,9 @@ export function zeigeEinrichten(wurzel, ctx, id) {
     teamListe.replaceChildren(...zustand.teams.map((t, i) => el('li', {},
       el('select', { class: 'team-farbe', 'aria-label': `Farbe Mannschaft ${i + 1}`, onchange: (e) => { t.farbe = e.target.value || null; zeichneTeams(); } },
         el('option', { value: '', selected: !t.farbe }, '– Farbe –'),
-        FARBEN.map((f) => el('option', { value: f.id, selected: t.farbe === f.id }, f.name))),
+        // nur freie Farben und die eigene – vergebene fehlen ganz (iOS zeigt ausgegraute trotzdem)
+        FARBEN.filter((f) => f.id === t.farbe || !zustand.teams.some((o) => o !== t && o.farbe === f.id))
+          .map((f) => el('option', { value: f.id, selected: t.farbe === f.id }, f.name))),
       trikotEl(ctx.doc, farbeVon(t.farbe)?.hex, 30),
       el('input', { class: 'team-name', value: t.name, placeholder: farbeVon(t.farbe)?.name ?? 'Name', 'aria-label': `Name Mannschaft ${i + 1} (optional)`, oninput: (e) => { t.name = e.target.value; } }),
       zustand.vonHand && modus.value !== 'liga'
@@ -63,6 +72,7 @@ export function zeigeEinrichten(wurzel, ctx, id) {
           gruppenNamen().map((g) => el('option', { value: g, selected: t.gruppe === g }, g)))
         : null,
       el('button', { class: 'klein', 'data-aktion': 'team-weg', 'aria-label': 'Mannschaft entfernen', onclick: () => { zustand.teams.splice(i, 1); zeichneTeams(); } }, '✕'))));
+    plusPlatz.replaceChildren(...(zustand.teams.length < MAX_TEAMS ? [plusKnopf] : [ctx.el('p', { class: 'hinweis-text' }, `Höchstzahl ${MAX_TEAMS} Mannschaften erreicht.`)]));
     zeigePlatzierung();
   };
   // Spiele um Platz 5/7 nur anbieten, wenn beide Gruppen groß genug sind.
@@ -135,7 +145,7 @@ export function zeigeEinrichten(wurzel, ctx, id) {
       feld('Spielzeit je Spiel', spielzeitWahl), feld('Pause zwischen den Spielen', pauseWahl),
       feld('Modus', modus), gruppenZeile, platzZeile, finaleZeile, auslosungZeile,
       el('h2', {}, 'Mannschaften'), teamListe,
-      el('button', { 'data-aktion': 'team-plus', onclick: () => { zustand.teams.push({ name: '', farbe: FARBEN.find((f) => !zustand.teams.some((t) => t.farbe === f.id))?.id ?? null, gruppe: 'A' }); zeichneTeams(); } }, '+ Mannschaft'),
+      plusPlatz,
       fehler,
       el('button', { id: 'f-speichern', class: 'gross primaer', onclick: speichern }, vorlage ? 'Speichern' : 'Turnier anlegen')),
   );

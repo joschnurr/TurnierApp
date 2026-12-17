@@ -1,4 +1,4 @@
-// Feste Liste der Trikotfarben. id bleibt stabil (gespeichert), name ist die Anzeige.
+// Feste Liste der Trikotfarben – 16, also eine eigene Farbe für jede Mannschaft bis zur Höchstzahl. id bleibt stabil (gespeichert), name ist die Anzeige.
 export const FARBEN = Object.freeze([
   { id: 'blau', name: 'Blau', hex: '#1f5fd6' },
   { id: 'gruen', name: 'Grün', hex: '#1fa84a' },
@@ -12,6 +12,10 @@ export const FARBEN = Object.freeze([
   { id: 'pink', name: 'Pink', hex: '#ec4f9a' },
   { id: 'grau', name: 'Grau', hex: '#8a8f96' },
   { id: 'bordeaux', name: 'Bordeaux', hex: '#7a1f3d' },
+  { id: 'tuerkis', name: 'Türkis', hex: '#14b8a6' },
+  { id: 'braun', name: 'Braun', hex: '#8b5a2b' },
+  { id: 'dunkelblau', name: 'Dunkelblau', hex: '#1e2f7a' },
+  { id: 'hellgruen', name: 'Hellgrün', hex: '#9be22d' },
 ]);
 
 export const farbeVon = (id) => FARBEN.find((f) => f.id === id) ?? null;

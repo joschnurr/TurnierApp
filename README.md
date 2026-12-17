@@ -9,7 +9,7 @@ und funktioniert danach offline – die Daten bleiben auf dem Gerät.
 **App:** https://joschnurr.github.io/TurnierApp/
 
 ## Was sie kann
-- 3–16 Mannschaften mit Trikotfarbe (12 Farben, Name optional; Vorgabe: Blau, Grün, Weiß, Rot);
+- 3–16 Mannschaften mit Trikotfarbe (16 Farben, jede nur einmal, Name optional; Vorgabe: Blau, Grün, Weiß, Rot);
   jeder gegen jeden (optional mit Finale) oder Gruppen (2 oder 4) mit
   Halbfinale/Viertelfinale, Spiel um Platz 3 und Finale, bei 2 Gruppen auch Spiele um Platz 5 und 7.
 - Spielplan mit Anstoßzeiten und gleichmäßigen Pausen; keine Mannschaft spielt zweimal direkt

@@ -3,6 +3,7 @@
   --rot: #b3261e; --rot-hell: #fdecea; --gelb: #ffd54a; --knopf: 48px; --rund: 10px;
   --akzent: #0b6b3a; --flaeche: #ffffff; --flaeche-gedaempft: #fafafa; --knopf-grund: #f4f4f4;
   --eingabe-grund: #ffffff; --eingabe-rand: #aaaaaa; --hinweis-grund: #fff8db;
+  --trikot-rand: #3a4048;
   color-scheme: light;
 }
 /* Dunkel: fest gewählt oder – bei „automatisch“ – wenn das Handy dunkel eingestellt ist */
@@ -10,6 +11,7 @@
   --hell: #101418; --text: #e8eaed; --grau: #9aa0a6; --linie: #2f363d; --rot: #ff8a80; --rot-hell: #3b1715;
   --akzent: #4cc38a; --gruen-hell: #12301f; --flaeche: #181d22; --flaeche-gedaempft: #14191d; --knopf-grund: #232a31;
   --eingabe-grund: #1b2126; --eingabe-rand: #4a535c; --hinweis-grund: #3a3214;
+  --trikot-rand: #d6dbe0;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -17,6 +19,7 @@
     --hell: #101418; --text: #e8eaed; --grau: #9aa0a6; --linie: #2f363d; --rot: #ff8a80; --rot-hell: #3b1715;
     --akzent: #4cc38a; --gruen-hell: #12301f; --flaeche: #181d22; --flaeche-gedaempft: #14191d; --knopf-grund: #232a31;
     --eingabe-grund: #1b2126; --eingabe-rand: #4a535c; --hinweis-grund: #3a3214;
+    --trikot-rand: #d6dbe0;
     color-scheme: dark;
   }
 }
@@ -164,3 +167,6 @@ input[type=checkbox], input[type=radio] { width: 24px; min-height: 24px; height:
 .chip { min-width: 48px; min-height: 44px; border-radius: 22px; padding: 0 12px; font-weight: 600; }
 .chip.aktiv { background: var(--gruen); border-color: var(--gruen); color: #fff; }
 .chip-einheit { color: var(--grau); font-size: .9rem; }
+
+/* Uhr und Laufend-Leiste sind in beiden Modi dunkel: Trikots dort immer mit hellem Rand */
+.uhr, .laufend { --trikot-rand: #d6dbe0; }
