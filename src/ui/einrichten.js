@@ -1,5 +1,5 @@
 // Turnier einrichten: Einstellungen, Mannschaften, Modus, Auslosung.
-import { neuesTurnier, pruefeEinstellungen, einstellungenVon, bearbeite } from '../core/turnier.js';
+import { neuesTurnier, pruefeEinstellungen, einstellungenVon, bearbeite, spielAnzahl, turnierDauerSek } from '../core/turnier.js';
 import { sekAus, mmss, heuteLokal, naechsteFuenfMinuten } from './dom.js';
 import { zeitwahl } from './zeitwahl.js';
 import { platzierungsText } from '../core/ko.js';
@@ -36,7 +36,7 @@ export function zeigeEinrichten(wurzel, ctx, id) {
   const datum = el('input', { id: 'f-datum', type: 'date', value: v?.datum ?? heute });
   const start = el('input', { id: 'f-start', type: 'time', value: v?.start ?? naechsteFuenfMinuten(new ctx.fenster.Date(ctx.jetzt())) });
   const spielzeitWahl = zeitwahl(ctx, { id: 'f-spielzeit', name: 'Spielzeit', sek: v ? v.spielzeitSek : 420, min: 30, vorschlaege: [5, 6, 7, 8, 10, 12] });
-  const pauseWahl = zeitwahl(ctx, { id: 'f-pause', name: 'Pause', sek: v ? v.pauseSek : 120, min: 0, vorschlaege: [0, 1, 2, 3, 5] });
+  const pauseWahl = zeitwahl(ctx, { id: 'f-pause', name: 'Pause', sek: v ? v.pauseSek : 60, min: 0, vorschlaege: [0, 1, 2, 3, 5] });
   const spielzeit = spielzeitWahl.eingabe; const pause = pauseWahl.eingabe;
   const gruppenOption = el('option', { value: 'gruppen-ko' }, 'Gruppen + K.-o.-Runde');
   const modus = el('select', { id: 'f-modus' }, el('option', { value: 'liga' }, 'Jeder gegen jeden'), gruppenOption);
@@ -56,6 +56,18 @@ export function zeigeEinrichten(wurzel, ctx, id) {
   } }, '+ Mannschaft');
   const plusPlatz = el('div', {});
   const fehler = el('div', { class: 'fehler', role: 'alert' });
+  // Vorschau: wie viele Spiele, wie lange, voraussichtliches Ende – folgt jeder Änderung
+  const vorschau = el('p', { class: 'turnier-vorschau', 'aria-live': 'polite' });
+  const dauerText = (sek) => { const min = Math.ceil(sek / 60); return min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`; };
+  const aktualisiereVorschau = () => {
+    const e = einstellungen();
+    const anzahl = spielAnzahl(e);
+    if (!anzahl || Number.isNaN(e.spielzeitSek) || Number.isNaN(e.pauseSek)) { vorschau.textContent = ''; return; }
+    const dauer = turnierDauerSek(anzahl, e.spielzeitSek, e.pauseSek);
+    const [h, m] = (e.start || '00:00').split(':').map(Number);
+    const ende = Math.floor((h * 3600 + m * 60 + dauer) / 60) % (24 * 60);
+    vorschau.textContent = `${anzahl} Spiele · Dauer ${dauerText(dauer)} · Ende ca. ${String(Math.floor(ende / 60)).padStart(2, '0')}:${String(ende % 60).padStart(2, '0')}`;
+  };
   const gruppenNamen = () => ['A', 'B', 'C', 'D'].slice(0, Number(gruppen.value));
 
   const zeichneTeams = () => {
@@ -101,6 +113,7 @@ export function zeigeEinrichten(wurzel, ctx, id) {
     else if (platzZeile.hidden) platzierung.checked = true; // wieder möglich → Vorgabe an
     platzZeile.hidden = !text;
     platzText.textContent = text ? ` ${text}` : '';
+    aktualisiereVorschau(); // jede Änderung an Mannschaften, Gruppen oder Modus läuft hier durch
   };
   const zeigeOptionen = () => zeichneTeams();
   modus.addEventListener('change', zeigeOptionen);
@@ -146,8 +159,11 @@ export function zeigeEinrichten(wurzel, ctx, id) {
       feld('Modus', modus), gruppenZeile, platzZeile, finaleZeile, auslosungZeile,
       el('h2', {}, 'Mannschaften'), teamListe,
       plusPlatz,
-      fehler,
+      vorschau, fehler,
       el('button', { id: 'f-speichern', class: 'gross primaer', onclick: speichern }, vorlage ? 'Speichern' : 'Turnier anlegen')),
   );
+  for (const feldEl of [spielzeit, pause, start, finale, platzierung, gruppen, modus]) {
+    feldEl.addEventListener('input', aktualisiereVorschau); feldEl.addEventListener('change', aktualisiereVorschau);
+  }
   zeigeOptionen();
 }

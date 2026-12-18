@@ -4,6 +4,7 @@ import { teileGruppen, gruppenSpiele, rundenVon, rundeVonSpiel } from './spielpl
 
 export { rundenVon } from './spielplan.js';
 import { koSpiele, loeseAuf } from './ko.js';
+import { GRUPPEN_NAMEN } from './spielplan.js';
 import { neueUhr, starte, pausiere } from './uhr.js';
 import { farbeVon } from './farben.js';
 import { tabelle } from './tabelle.js';
@@ -217,3 +218,20 @@ export function setzeSiebenmeter(turnier, gruppe, [a, b], [ta, tb]) {
     entscheidungen: [...(turnier.entscheidungen ?? []).filter((e) => !paar(e)), { gruppe, teams: [a, b], tore: [x, y] }],
   };
 }
+
+// Zahl der Spiele, die eine Einstellung ergibt – ohne den Spielplan zu berechnen (für die
+// Vorschau beim Anlegen). Ungültige Mannschaftszahl → 0.
+export function spielAnzahl(e) {
+  const n = (e.teamNamen ?? []).length;
+  if (n < 3) return 0;
+  const w = standardWahl(e);
+  const namen = GRUPPEN_NAMEN.slice(0, w.gruppenAnzahl);
+  const groessen = e.gruppenVonHand && w.modus !== 'liga'
+    ? namen.map((g) => (e.gruppenVonHand[g] ?? []).length)
+    : namen.map((_, i) => Math.floor(n / w.gruppenAnzahl) + (i < n % w.gruppenAnzahl ? 1 : 0));
+  const gruppen = Object.fromEntries(namen.map((g, i) => [g, Array.from({ length: groessen[i] }, (_, j) => `${g}${j}`)]));
+  const gruppenspiele = groessen.reduce((summe, k) => summe + (k * (k - 1)) / 2, 0);
+  return gruppenspiele + koSpiele({ ...w, gruppen }).length;
+}
+
+export const turnierDauerSek = (anzahl, spielzeitSek, pauseSek) => (anzahl > 0 ? anzahl * spielzeitSek + (anzahl - 1) * pauseSek : 0);
