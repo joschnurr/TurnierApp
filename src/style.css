@@ -173,3 +173,9 @@ input[type=checkbox], input[type=radio] { width: 24px; min-height: 24px; height:
 .platzierung li .werte { float: right; color: var(--grau); font-size: .95rem; font-variant-numeric: tabular-nums; }
 .turnier-vorschau:empty { display: none; }
 .turnier-vorschau { margin: 14px 0 6px; padding: 10px 12px; border-radius: var(--rund); background: var(--gruen-hell); color: var(--text); font-weight: 700; text-align: center; }
+.auslosung-vorschau { margin-top: 8px; }
+.los-gruppen { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-bottom: 8px; }
+.los-gruppe { background: var(--flaeche-gedaempft); border: 1px solid var(--linie); border-radius: var(--rund); padding: 6px 10px; }
+.los-gruppe strong { display: block; color: var(--akzent); margin-bottom: 4px; }
+.los-team { display: flex; align-items: center; gap: 4px; padding: 2px 0; }
+.auslosung-vorschau [data-aktion="neu-auslosen"] { width: 100%; }

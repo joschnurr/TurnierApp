@@ -70,7 +70,28 @@ export function zeigeEinrichten(wurzel, ctx, id) {
   };
   const gruppenNamen = () => ['A', 'B', 'C', 'D'].slice(0, Number(gruppen.value));
 
+  // Zufällige Auslosung: sichtbar, gespeichert wird genau sie. Neu gelost wird auf Knopfdruck und
+  // wenn sich Mannschafts- oder Gruppenzahl ändern (sonst bleibt sie stehen, z. B. bei Namen).
+  let losStand = null;
+  const lose = () => {
+    const zufall = ctx.fenster.Math?.random ?? Math.random;
+    const namen = gruppenNamen();
+    const reihe = mische(zustand.teams.map((_, i) => i), zufall);
+    reihe.forEach((idx, k) => { zustand.teams[idx].gruppe = namen[k % namen.length]; });
+    losStand = `${zustand.teams.length}|${gruppen.value}`;
+  };
+  const losPlatz = el('div', {});
+  const zeichneAuslosung = () => {
+    if (modus.value === 'liga' || zustand.vonHand) { losPlatz.replaceChildren(); return; }
+    losPlatz.replaceChildren(el('div', { class: 'auslosung-vorschau' },
+      el('div', { class: 'los-gruppen' }, gruppenNamen().map((g) => el('div', { class: 'los-gruppe' },
+        el('strong', {}, `Gruppe ${g}`),
+        zustand.teams.filter((t) => t.gruppe === g).map((t) => el('div', { class: 'los-team' }, trikotEl(ctx.doc, farbeVon(t.farbe)?.hex, 20), anzeige(t)))))),
+      el('button', { type: 'button', 'data-aktion': 'neu-auslosen', onclick: () => { lose(); zeichneTeams(); } }, '🎲 Neu auslosen')));
+  };
+
   const zeichneTeams = () => {
+    if (!zustand.vonHand && losStand !== `${zustand.teams.length}|${gruppen.value}`) lose();
     teamListe.replaceChildren(...zustand.teams.map((t, i) => el('li', {},
       el('select', { class: 'team-farbe', 'aria-label': `Farbe Mannschaft ${i + 1}`, onchange: (e) => { t.farbe = e.target.value || null; zeichneTeams(); } },
         el('option', { value: '', selected: !t.farbe }, '– Farbe –'),
@@ -78,13 +99,14 @@ export function zeigeEinrichten(wurzel, ctx, id) {
         FARBEN.filter((f) => f.id === t.farbe || !zustand.teams.some((o) => o !== t && o.farbe === f.id))
           .map((f) => el('option', { value: f.id, selected: t.farbe === f.id }, f.name))),
       trikotEl(ctx.doc, farbeVon(t.farbe)?.hex, 30),
-      el('input', { class: 'team-name', value: t.name, placeholder: farbeVon(t.farbe)?.name ?? 'Name', 'aria-label': `Name Mannschaft ${i + 1} (optional)`, oninput: (e) => { t.name = e.target.value; } }),
+      el('input', { class: 'team-name', value: t.name, placeholder: farbeVon(t.farbe)?.name ?? 'Name', 'aria-label': `Name Mannschaft ${i + 1} (optional)`, oninput: (e) => { t.name = e.target.value; zeichneAuslosung(); } }),
       zustand.vonHand && modus.value !== 'liga'
         ? el('select', { class: 'team-gruppe', 'aria-label': 'Gruppe', onchange: (e) => { t.gruppe = e.target.value; zeigePlatzierung(); } },
           gruppenNamen().map((g) => el('option', { value: g, selected: t.gruppe === g }, g)))
         : null,
       el('button', { class: 'klein', 'data-aktion': 'team-weg', 'aria-label': 'Mannschaft entfernen', onclick: () => { zustand.teams.splice(i, 1); zeichneTeams(); } }, '✕'))));
     plusPlatz.replaceChildren(...(zustand.teams.length < MAX_TEAMS ? [plusKnopf] : [ctx.el('p', { class: 'hinweis-text' }, `Höchstzahl ${MAX_TEAMS} Mannschaften erreicht.`)]));
+    zeichneAuslosung();
     zeigePlatzierung();
   };
   // Spiele um Platz 5/7 nur anbieten, wenn beide Gruppen groß genug sind.
@@ -126,7 +148,7 @@ export function zeigeEinrichten(wurzel, ctx, id) {
   const platzZeile = el('label', { class: 'schalter' }, platzierung, platzText);
   const finaleZeile = el('label', { class: 'schalter' }, finale, ' Finale 1. gegen 2.');
   const auslosungZeile = el('fieldset', { class: 'auslosung' }, el('legend', {}, 'Gruppen auslosen'),
-    el('label', { class: 'schalter' }, zufall, ' zufällig'), el('label', { class: 'schalter' }, hand, ' von Hand'));
+    el('label', { class: 'schalter' }, zufall, ' zufällig'), el('label', { class: 'schalter' }, hand, ' von Hand'), losPlatz);
 
   const einstellungen = () => {
     const e = {
@@ -134,7 +156,8 @@ export function zeigeEinrichten(wurzel, ctx, id) {
       modus: modus.value, gruppenAnzahl: modus.value === 'liga' ? 1 : Number(gruppen.value),
       finale: finale.checked, platzierungsspiele: platzierung.checked, teamNamen: zustand.teams.map((t) => t.name), teamFarben: zustand.teams.map((t) => t.farbe),
     };
-    if (zustand.vonHand && e.modus !== 'liga') {
+    // Gruppen kommen immer aus der angezeigten Einteilung – ausgelost oder von Hand
+    if (e.modus !== 'liga') {
       e.gruppenVonHand = Object.fromEntries(gruppenNamen().map((g) => [g, zustand.teams.filter((t) => t.gruppe === g).map(anzeige)]));
     }
     return e;
