@@ -45,3 +45,7 @@ wie die Spielreihenfolge fair festgelegt wird: `docs/spielplan-fairness.md`.
 
 Die Videodaten für das Wachhalten des Bildschirms stammen aus
 [NoSleep.js](https://github.com/richtr/NoSleep.js) (MIT-Lizenz, © Rich Tibbett).
+
+## Lizenz
+
+MIT – siehe [LICENSE](LICENSE).
