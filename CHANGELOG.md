@@ -1,0 +1,41 @@
+# Änderungen
+
+Die App: https://joschnurr.github.io/TurnierApp/ – jede Version auch als Release:
+https://github.com/joschnurr/TurnierApp/releases
+
+## 1.5.0 – 18.12.2026
+- Anlegen: Vorschau mit Zahl der Spiele, Dauer und voraussichtlichem Ende, folgt jeder Änderung.
+- Zufällige Gruppenauslosung sichtbar, mit „🎲 Neu auslosen“; gespeichert wird genau die angezeigte Einteilung.
+- Pause zwischen den Spielen mit 1 Minute vorbelegt.
+
+## 1.4.0 – 17.12.2026
+- Neue Farbe „Bunt“ (Regenbogen-Trikot) in App, Siegerbild und PDF.
+- Startzeit-Vorschlag beim Anlegen: jetzt, aufgerundet auf die nächsten 5 Minuten.
+- Ergebnis-Reiter: Punkte und Torverhältnis hinter jeder Mannschaft; K.-o.-Reiter heißt „Finalrunde“.
+- Siegerbild mit realistischem Ball wie im App-Icon.
+
+## 1.3.0 – 17.12.2026
+- 16 Farben, eine eigene je Mannschaft; die Farbwahl bietet nur freie Farben an.
+- Trikot-Rand passt sich an Hell/Dunkel an.
+
+## 1.2.0 – 16.12.2026
+- Gerechteste Spielreihenfolge für „jeder gegen jeden“ nach der Fachliteratur: längste Mindestpause, fairer Zwischenstand, gleich ausgeruhte Gegner (Details: `docs/spielplan-fairness.md`).
+- Für 3 bis 16 Mannschaften werden die Bestwerte aus der Literatur erreicht; Gruppen bekommen je Gruppe die Bestfolge.
+
+## 1.1.0 – 16.12.2026
+- Neues Logo (Turnierbaum mit Trikotfarben, der auf einen Fußball zuläuft), als App-Icon in allen Größen.
+- Spielzeit und Pause mit großen −/+-Knöpfen und Schnellwahl; Hell/Dunkel „Automatisch“.
+
+## 1.0.0 – 16.12.2026
+- Erste stabile Version: 3–16 Mannschaften mit Trikotfarbe, jeder gegen jeden oder Gruppen mit K.-o.-Runde, Platzierungsspiele.
+- Uhr im Vollbild mit Endsignal, Tabellen mit direktem Vergleich, Siebenmeterschießen, Turnierbaum.
+- Siegerbild zum Teilen, PDF-Auswertung, Turniere duplizieren, bearbeiten, sichern.
+
+## 0.4.0 – 16.12.2026
+- Trikotfarben statt Pflicht-Namen, Siegerbild im Stadionlook, Entscheidungs-Siebenmeterschießen bei Gleichstand.
+
+## 0.2.0 – 15.12.2026
+- Weitere Runden mit eigener Spielzeit und Tageswertung; Start mit vier Mannschaften.
+
+## 0.1.0 – 15.12.2026
+- Erste Version: Spielplan, Uhr mit Endsignal, Tabellen, K.-o.-Runde, PDF – installierbare Web-App, offline.

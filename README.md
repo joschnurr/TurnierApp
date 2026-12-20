@@ -40,6 +40,7 @@ und funktioniert danach offline – die Daten bleiben auf dem Gerät.
     npm run icons      # Icons neu erzeugen
 
 Jeder Push auf `main` wird getestet, gebaut und auf GitHub Pages veröffentlicht.
+Änderungen je Version: [CHANGELOG.md](CHANGELOG.md).
 Design und Bauplan: `docs/superpowers/`, Handtest: `docs/TESTLISTE.md`,
 wie die Spielreihenfolge fair festgelegt wird: `docs/spielplan-fairness.md`.
 
