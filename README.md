@@ -8,6 +8,12 @@ und funktioniert danach offline – die Daten bleiben auf dem Gerät.
 
 **App:** https://joschnurr.github.io/TurnierApp/
 
+**Anleitung:** [Deutsch](docs/ANLEITUNG.md) · **Manual:** [English](docs/MANUAL.md)
+
+> **English:** TurnierApp runs a football tournament on your phone – schedule, match clock with sounds,
+> tables, knockout stage, winners picture and a PDF report, offline. The app speaks German and English
+> (it follows the phone's language, or choose it under ⚙️ Settings). See the [manual](docs/MANUAL.md).
+
 ## Was sie kann
 - 3–16 Mannschaften mit Trikotfarbe (16 Farben plus „Bunt“, jede nur einmal, Name optional;
   Vorgabe: Blau, Grün, Weiß, Rot);
@@ -27,6 +33,8 @@ und funktioniert danach offline – die Daten bleiben auf dem Gerät.
   Endplatzierung, Tabellen und allen Spielen, direkt über das Teilen-Menü verschicken.
 - Turniere duplizieren, sichern und wieder einlesen.
 - Hell oder dunkel: folgt dem Handy oder fest einstellbar (⚙️ Einstellungen).
+- Deutsch oder Englisch: folgt der Sprache des Handys oder fest einstellbar (⚙️ Einstellungen);
+  PDF und Siegerbild erscheinen in derselben Sprache.
 
 ## Installieren
 - **iPhone:** Seite in Safari öffnen → Teilen → „Zum Home-Bildschirm“.
@@ -41,6 +49,8 @@ und funktioniert danach offline – die Daten bleiben auf dem Gerät.
 
 Jeder Push auf `main` wird getestet, gebaut und auf GitHub Pages veröffentlicht.
 Änderungen je Version: [CHANGELOG.md](CHANGELOG.md).
+Anleitung: `docs/ANLEITUNG.md` (deutsch) und `docs/MANUAL.md` (englisch), Bildschirmfotos in `docs/bilder/`.
+Alle Texte der App stehen in `src/core/sprache.js` (je Eintrag Deutsch und Englisch).
 Design und Bauplan: `docs/superpowers/`, Handtest: `docs/TESTLISTE.md`,
 wie die Spielreihenfolge fair festgelegt wird: `docs/spielplan-fairness.md`.
 

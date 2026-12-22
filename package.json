@@ -1,6 +1,6 @@
 {
   "name": "turnierapp",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "type": "module",
   "description": "Fußballturniere am Handy: Spielplan, Uhr mit Tönen, Tabellen, K.-o.-Runde, PDF-Auswertung – offline.",
