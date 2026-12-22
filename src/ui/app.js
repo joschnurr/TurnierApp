@@ -5,6 +5,7 @@
 //
 // Der Taktgeber läuft hier, nicht in der Uhr-Ansicht: Countdown und Abpfiff ertönen auf jeder
 // Seite, auch wenn der Bediener gerade im Spielplan oder in den Tabellen ist.
+import { wendeSprachwahlAn } from './sprachwahl.js';
 import { ladeAlle, speichere } from '../core/speicher.js';
 import { zeigeListe } from './liste.js';
 import { zeigeEinrichten } from './einrichten.js';
@@ -21,6 +22,7 @@ const standardTakt = (fenster) => (fn) => { const h = fenster.setInterval(fn, 25
 export function starteApp(fenster, { storage = fenster.localStorage, jetzt = () => Date.now(), dienste = {}, ansichten = {} } = {}) {
   const doc = fenster.document;
   wendeThemaAn(doc, ladeThema(storage));
+  wendeSprachwahlAn(storage, doc);
   const wurzel = doc.getElementById('app');
   let aufraeumen = null;
   let aktuell = null;

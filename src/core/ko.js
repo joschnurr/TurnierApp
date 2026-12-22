@@ -2,6 +2,7 @@
 // nachträglichen Korrekturen und die Endplatzierung. Rein, ohne DOM.
 import { tabelle, gruppeFertig } from './tabelle.js';
 import { GRUPPEN_NAMEN } from './spielplan.js';
+import { t } from './sprache.js';
 
 const g = (gruppe, rang) => ({ gruppe, rang });
 
@@ -9,8 +10,8 @@ const g = (gruppe, rang) => ({ gruppe, rang });
 export function platzierungsText(groessen) {
   if (groessen.length !== 2) return null;
   const kleinste = Math.min(...groessen);
-  if (kleinste >= 4) return 'Spiele um Platz 5 und 7';
-  if (kleinste >= 3) return 'Spiel um Platz 5';
+  if (kleinste >= 4) return t('spieleUmPlatz5und7');
+  if (kleinste >= 3) return t('spielUmPlatz5');
   return null;
 }
 

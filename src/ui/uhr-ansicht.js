@@ -1,4 +1,5 @@
 // Spieluhr im Vollbild: große Restzeit, Spielstand mit +/-, Start/Pause, Abpfiff, Töne.
+import { t as tx } from '../core/sprache.js';
 import { restMs, abgelaufen, laeuft, formatiere } from '../core/uhr.js';
 import { anpfiff, pause, tor, abpfiff, abbrechen } from '../core/turnier.js';
 import { loeseAuf } from '../core/ko.js';
@@ -22,15 +23,15 @@ export function zeigeUhr(wurzel, ctx, id, sid) {
   const stand = el('div', { class: 'spielstand' });
   const steuerung = el('div', { class: 'steuerung' });
   const meldung = el('div', { class: 'fehler', role: 'alert' });
-  const nmH = el('input', { type: 'number', min: '0', inputmode: 'numeric', value: '0', 'aria-label': 'Siebenmeter Heim' });
-  const nmG = el('input', { type: 'number', min: '0', inputmode: 'numeric', value: '0', 'aria-label': 'Siebenmeter Gast' });
-  const siebenmeter = el('div', { class: 'siebenmeter', hidden: true }, el('span', {}, 'Siebenmeterschießen:'), nmH, el('span', {}, ':'), nmG);
+  const nmH = el('input', { type: 'number', min: '0', inputmode: 'numeric', value: '0', 'aria-label': tx('siebenmeterHeim') });
+  const nmG = el('input', { type: 'number', min: '0', inputmode: 'numeric', value: '0', 'aria-label': tx('siebenmeterGast') });
+  const siebenmeter = el('div', { class: 'siebenmeter', hidden: true }, el('span', {}, tx('siebenmeterschiessen')), nmH, el('span', {}, ':'), nmG);
   const tonHinweis = el('div', { class: 'ton-hinweis-platz' });
   const rahmen = el('div', { class: 'uhr' });
 
   const aendere = (neu) => { t = neu; ctx.speichern(t); zeichne(); };
   const versuche = (f) => { try { meldung.textContent = ''; f(); } catch (e) { meldung.textContent = e.message; } };
-  const torKnopf = (seite, delta) => el('button', { class: `tor ${delta > 0 ? 'plus' : 'minus'}`, 'data-aktion': `tor-${seite}-${delta > 0 ? 'plus' : 'minus'}`, 'aria-label': `${seite === 'heim' ? 'Heim' : 'Gast'} ${delta > 0 ? 'Tor' : 'Tor zurück'}`,
+  const torKnopf = (seite, delta) => el('button', { class: `tor ${delta > 0 ? 'plus' : 'minus'}`, 'data-aktion': `tor-${seite}-${delta > 0 ? 'plus' : 'minus'}`, 'aria-label': tx(`tor${seite === 'heim' ? 'Heim' : 'Gast'}${delta > 0 ? '' : 'Zurueck'}`),
     onclick: () => versuche(() => aendere(tor(t, sid, seite, delta))) }, delta > 0 ? '+' : '−');
 
   function naechstesSpiel() {
@@ -63,23 +64,23 @@ export function zeigeUhr(wurzel, ctx, id, sid) {
       aendere(anpfiff(t, sid, ctx.jetzt()));
     }) }, text);
     steuerung.replaceChildren(...[
-      anderes ? el('p', { class: 'hinweis' }, 'Es läuft noch ein anderes Spiel.') : null,
-      s.status === 'offen' && !anderes ? start('▶ Anpfiff') : null,
-      s.status === 'laeuft' && uhrVon() && laeuft(uhrVon()) && !ende ? el('button', { class: 'gross', 'data-aktion': 'pause', onclick: () => aendere(pause(t, ctx.jetzt())) }, '❚❚ Pause') : null,
-      s.status === 'laeuft' && (!uhrVon() || !laeuft(uhrVon())) && !ende ? start('▶ Weiter') : null,
+      anderes ? el('p', { class: 'hinweis' }, tx('anderesSpiel')) : null,
+      s.status === 'offen' && !anderes ? start(tx('anpfiff')) : null,
+      s.status === 'laeuft' && uhrVon() && laeuft(uhrVon()) && !ende ? el('button', { class: 'gross', 'data-aktion': 'pause', onclick: () => aendere(pause(t, ctx.jetzt())) }, tx('pauseKnopf')) : null,
+      s.status === 'laeuft' && (!uhrVon() || !laeuft(uhrVon())) && !ende ? start(tx('weiter')) : null,
       s.status === 'laeuft' ? el('button', { class: `gross${ende ? ' primaer' : ''}`, 'data-aktion': 'abpfiff', onclick: () => versuche(() => {
-        if (!ende && !ctx.fenster.confirm('Spiel vor Ablauf der Zeit beenden?')) return;
+        if (!ende && !ctx.fenster.confirm(tx('vorAblaufBeenden'))) return;
         const nm = siebenmeter.hidden ? null : [Number(nmH.value), Number(nmG.value)];
         aendere(abpfiff(t, sid, nm));
-      }) }, ende ? 'Abpfiff übernehmen' : 'Spiel beenden') : null,
+      }) }, ende ? tx('abpfiffUebernehmen') : tx('spielBeenden')) : null,
       s.status === 'laeuft' ? el('button', { class: 'gross', 'data-aktion': 'abbrechen', onclick: () => {
-        if (!ctx.fenster.confirm('Spiel abbrechen? Ergebnis und Zeit werden verworfen, das Spiel ist wieder offen.')) return;
+        if (!ctx.fenster.confirm(tx('spielAbbrechenFrage'))) return;
         aendere(abbrechen(t, sid));
-      } }, 'Spiel abbrechen') : null,
+      } }, tx('spielAbbrechen')) : null,
       s.status === 'beendet' ? el('button', { class: 'gross primaer', 'data-aktion': 'naechstes', onclick: () => {
         const n = naechstesSpiel();
         ctx.navigiere(n ? `#/t/${t.id}/spiel/${n.id}` : `#/t/${t.id}`);
-      } }, naechstesSpiel() ? 'Nächstes Spiel ›' : 'Zum Spielplan') : null,
+      } }, naechstesSpiel() ? tx('naechstesSpiel') : tx('zumSpielplan')) : null,
     ].filter(Boolean));
   }
 
@@ -95,12 +96,12 @@ export function zeigeUhr(wurzel, ctx, id, sid) {
     tonHinweis.replaceChildren(...(gesperrt || leise ? [el('button', { class: 'ton-hinweis', onclick: () => {
       if (leise) { ctx.navigiere('#/toene'); return; }
       dienste.freischalten?.(); zeichne();
-    } }, leise ? '🔇 Lautstärke steht auf 0 – hier ändern' : '🔇 Ton ist gesperrt – hier antippen')] : []));
+    } }, leise ? tx('lautstaerkeNull') : tx('tonGesperrt'))] : []));
   }
 
   rahmen.append(
     el('div', { class: 'uhr-kopf' },
-      el('button', { class: 'kopf-knopf', onclick: () => ctx.navigiere(`#/t/${t.id}`), 'aria-label': 'Zum Spielplan' }, '‹'),
+      el('button', { class: 'kopf-knopf', onclick: () => ctx.navigiere(`#/t/${t.id}`), 'aria-label': tx('zumSpielplan') }, '‹'),
       el('span', {}, `${spielTitel(t, spiel())} · ${t.name}`)),
     tonHinweis, anzeige, stand, siebenmeter, meldung, steuerung);
   wurzel.append(rahmen);

@@ -1,5 +1,6 @@
 // Turniere im localStorage (oder einem gleichartigen Objekt) und als Sicherungsdatei.
 import { farbeAusName } from './farben.js';
+import { t } from './sprache.js';
 
 const SCHLUESSEL = 'turnierapp.turniere';
 
@@ -46,7 +47,7 @@ export function importiere(text) {
   let daten;
   try { daten = JSON.parse(text); } catch { daten = null; }
   if (!daten || daten.app !== 'TurnierApp' || daten.formatVersion !== 1 || !gueltig(daten.turnier)) {
-    throw new Error('Das ist keine TurnierApp-Datei (oder eine neuere Version).');
+    throw new Error(t('keineTurnierDatei'));
   }
   return parseTurnier(daten.turnier);
 }

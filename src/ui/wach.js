@@ -2,12 +2,13 @@
 // fehlt oder scheitert (Homescreen-App vor iOS 18.4), ein stummes Video in Schleife. Die Videos
 // stammen aus nosleep.js (MIT); dessen Klasse selbst greift immer zur Wake Lock API und taugt
 // deshalb nicht als Ersatz.
+import { t } from '../core/sprache.js';
 import medien from 'nosleep.js/src/media.js';
 
 export class StummesVideo {
   constructor(document = globalThis.document) {
     const v = document.createElement('video');
-    v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.setAttribute('loop', ''); v.setAttribute('title', 'Bildschirm wach');
+    v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.setAttribute('loop', ''); v.setAttribute('title', t('bildschirmWach'));
     v.muted = true;
     for (const [typ, src] of [['webm', medien.webm], ['mp4', medien.mp4]]) {
       const s = document.createElement('source'); s.src = src; s.type = `video/${typ}`; v.appendChild(s);

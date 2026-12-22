@@ -3,6 +3,11 @@
 Die App: https://joschnurr.github.io/TurnierApp/ – jede Version auch als Release:
 https://github.com/joschnurr/TurnierApp/releases
 
+## 1.6.0 – 22.12.2026
+- App auf Englisch: folgt der Sprache des Handys (Deutsch, sonst Englisch), fest wählbar unter ⚙️ Einstellungen → Sprache.
+  Mit der Sprache wechseln alle Texte, Farbnamen, Fehlermeldungen, PDF und Siegerbild.
+- Vollständige Anleitung auf Deutsch (`docs/ANLEITUNG.md`) und Englisch (`docs/MANUAL.md`) mit Bildschirmfotos.
+
 ## 1.5.0 – 18.12.2026
 - Anlegen: Vorschau mit Zahl der Spiele, Dauer und voraussichtlichem Ende, folgt jeder Änderung.
 - Zufällige Gruppenauslosung sichtbar, mit „🎲 Neu auslosen“; gespeichert wird genau die angezeigte Einteilung.

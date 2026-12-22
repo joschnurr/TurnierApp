@@ -1,8 +1,11 @@
 // Klangbeschreibungen für Web Audio: Liste von Tönen { typ, freq, bis?, start, dauer, lautstaerke }
 // (Sekunden ab Abspielbeginn; „bis“ = Zielfrequenz für ein Gleiten). Rein, ohne Audio-API.
+import { t } from './sprache.js';
 
-export const END_KLAENGE = { pfiff: 'Pfiff', hupe: 'Hupe', gong: 'Gong' };
-export const COUNTDOWN_KLAENGE = { piep: 'Piep', klick: 'Klick', holz: 'Holzblock' };
+// Anzeigenamen in der aktiven Sprache (Getter: der Name wird erst beim Anzeigen gelesen).
+const namen = (paare) => Object.defineProperties({}, Object.fromEntries(paare.map(([k, s]) => [k, { get: () => t(s), enumerable: true }])));
+export const END_KLAENGE = namen([['pfiff', 'klangPfiff'], ['hupe', 'klangHupe'], ['gong', 'klangGong']]);
+export const COUNTDOWN_KLAENGE = namen([['piep', 'klangPiep'], ['klick', 'klangKlick'], ['holz', 'klangHolz']]);
 
 // Schiedsrichterpfiff: zwei Stöße mit schnellem Triller (Wechsel 2,7/3,1 kHz alle 40 ms).
 function pfiff() {

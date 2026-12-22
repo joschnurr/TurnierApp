@@ -3,6 +3,7 @@ import { endplatzierung } from './ko.js';
 import { tabelle } from './tabelle.js';
 import { rundenVon } from './spielplan.js';
 import { farbeVon } from './farben.js';
+import { t } from './sprache.js';
 
 export function siegerbildDaten(turnier) {
   const runden = rundenVon(turnier).length;
@@ -18,14 +19,14 @@ export function siegerbildDaten(turnier) {
   const erste = zeilen.filter((z) => z.rang === 1);
   return {
     titel: turnier.name,
-    untertitel: runden > 1 ? 'Tageswertung' : 'Abschlusstabelle',
+    untertitel: runden > 1 ? t('tageswertung') : t('abschlusstabelle'),
     vorlaeufig: !turnier.spiele.every((s) => s.status === 'beendet'),
     zeilen,
     sieger: erste.length === 1 ? erste[0].name : null,
     // „Rot vor Grün nach Siebenmeterschießen 4:3“ – Sieger zuerst, höhere Trefferzahl zuerst
     hinweise: (turnier.entscheidungen ?? []).map((e) => {
       const [a, b] = e.tore[0] > e.tore[1] ? [0, 1] : [1, 0];
-      return `${team(e.teams[a])?.name ?? '?'} vor ${team(e.teams[b])?.name ?? '?'} nach Siebenmeterschießen ${e.tore[a]}:${e.tore[b]}`;
+      return t('entscheidungBild', team(e.teams[a])?.name ?? '?', team(e.teams[b])?.name ?? '?', e.tore[a], e.tore[b]);
     }),
   };
 }
