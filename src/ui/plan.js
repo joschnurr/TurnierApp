@@ -26,7 +26,14 @@ export function zeigePlan(wurzel, ctx, id, reiter = 'plan') {
   const reiterleiste = el('nav', { class: 'reiterleiste' });
   const meldung = el('div', { class: 'fehler', role: 'alert' });
 
-  const aendere = (neu) => { t = neu; ctx.speichern(t); zeichne(); };
+  // Scheitert das Speichern (Speicher voll), geht das Spiel auf dem Bildschirm weiter – mit Meldung.
+  const aendere = (neu) => {
+    t = neu;
+    let fehler = '';
+    try { ctx.speichern(t); } catch (e) { fehler = e.message; }
+    zeichne();
+    meldung.textContent = fehler;
+  };
   const versuche = (f) => { try { meldung.textContent = ''; f(); } catch (e) { meldung.textContent = e.message; } };
 
   const reiterKnopf = (r, text) => el('button', { class: `reiter${r === reiter ? ' aktiv' : ''}`, 'data-reiter': r, 'aria-selected': String(r === reiter), onclick: () => { reiter = r; ctx.fenster.history?.replaceState?.(null, '', `#/t/${t.id}/${r}`); zeichne(); } }, text);

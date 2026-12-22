@@ -3,6 +3,12 @@
 Die App: https://joschnurr.github.io/TurnierApp/ – jede Version auch als Release:
 https://github.com/joschnurr/TurnierApp/releases
 
+## 1.6.1 – 22.12.2026
+- Behoben: Ein beschädigter Eintrag im Browserspeicher konnte dazu führen, dass beim nächsten Speichern **alle** Turniere
+  verschwanden. Jetzt bleiben die übrigen sichtbar, und beschädigte Daten werden nie überschrieben.
+- Neu: Hinweis auf der Startseite, wenn Daten beschädigt sind, mit Knopf zum Sichern als Datei.
+- Ist der Speicher des Browsers voll, erscheint eine Meldung; vorher ging die Änderung teils still verloren.
+
 ## 1.6.0 – 22.12.2026
 - App auf Englisch: folgt der Sprache des Handys (Deutsch, sonst Englisch), fest wählbar unter ⚙️ Einstellungen → Sprache.
   Mit der Sprache wechseln alle Texte, Farbnamen, Fehlermeldungen, PDF und Siegerbild.

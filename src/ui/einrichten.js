@@ -171,7 +171,7 @@ export function zeigeEinrichten(wurzel, ctx, id) {
     if (meldungen.length) { fehler.scrollIntoView?.(); return; }
     let t;
     try { t = vorlage ? bearbeite(vorlage, e) : neuesTurnier(e); } catch (err) { fehler.replaceChildren(el('p', {}, err.message)); return; }
-    ctx.speichern(t);
+    try { ctx.speichern(t); } catch (err) { fehler.replaceChildren(el('p', {}, err.message)); fehler.scrollIntoView?.(); return; }
     ctx.navigiere(`#/t/${t.id}`);
   };
 

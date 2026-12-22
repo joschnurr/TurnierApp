@@ -1,6 +1,6 @@
 // Startseite: gespeicherte Turniere, neues Turnier, Sicherung, Töne.
 import { t as tx } from '../core/sprache.js';
-import { ladeAlle, loesche, exportiere, importiere } from '../core/speicher.js';
+import { ladeAlle, loesche, exportiere, importiere, defekteDaten, verwerfeDefekte } from '../core/speicher.js';
 import { dupliziere, neueId, begonnen } from '../core/turnier.js';
 import { datumDeutsch, heuteLokal } from './dom.js';
 
@@ -28,6 +28,15 @@ export function zeigeListe(wurzel, ctx) {
       } catch (e) { meldung.textContent = e.message; }
     },
   });
+  const versuche = (f) => { try { f(); } catch (e) { meldung.textContent = e.message; } };
+  // Beschädigte Einträge nicht verschweigen: erst sichern lassen, dann auf Wunsch verwerfen.
+  const defekt = defekteDaten(ctx.storage);
+  const defektHinweis = defekt ? el('div', { class: 'hinweis-defekt', role: 'alert', 'data-rolle': 'defekt' }, el('p', {}, tx('defekteDaten')),
+    el('div', { class: 'knopfreihe' },
+      el('button', { 'data-aktion': 'defekt-sichern', onclick: () => ladeHerunter(ctx, defekt, `${tx('dateiDefekt')}_${heuteLokal(ctx.fenster)}.txt`, 'text/plain') }, tx('defekteSichern')),
+      el('button', { class: 'gefahr', 'data-aktion': 'defekt-verwerfen', onclick: () => {
+        if (ctx.fenster.confirm(tx('defekteVerwerfenFrage'))) versuche(() => { verwerfeDefekte(ctx.storage); ctx.neuZeichnen(); });
+      } }, tx('defekteVerwerfen')))) : null;
   const eintrag = (t) => {
     const fertig = t.spiele.filter((s) => s.status === 'beendet').length;
     return el('li', { class: 'karte' },
@@ -38,17 +47,17 @@ export function zeigeListe(wurzel, ctx) {
         el('button', { 'data-aktion': 'duplizieren', onclick: () => {
           const name = ctx.fenster.prompt(tx('nameNeuesTurnier'), tx('kopieName', t.name));
           if (name === null) return;
-          ctx.speichern(dupliziere(t, name, { datum: heuteLokal(ctx.fenster) })); ctx.neuZeichnen();
+          versuche(() => { ctx.speichern(dupliziere(t, name, { datum: heuteLokal(ctx.fenster) })); ctx.neuZeichnen(); });
         } }, tx('duplizieren')),
         el('button', { 'data-aktion': 'sichern', onclick: () => ladeHerunter(ctx, exportiere(t), `${t.name.replace(/[^\p{L}\p{N}]+/gu, '_')}_${t.datum}.turnier.json`, 'application/json') }, tx('sichern')),
         el('button', { class: 'gefahr', 'data-aktion': 'loeschen', onclick: () => {
           if (!ctx.fenster.confirm(tx('wirklichLoeschen', t.name))) return;
-          loesche(ctx.storage, t.id); ctx.neuZeichnen();
+          versuche(() => { loesche(ctx.storage, t.id); ctx.neuZeichnen(); });
         } }, tx('loeschen'))));
   };
   wurzel.append(
     el('header', { class: 'kopf' }, el('h1', {}, 'TurnierApp'), el('button', { class: 'kopf-knopf', 'data-aktion': 'toene', onclick: () => ctx.navigiere('#/toene'), 'aria-label': tx('einstellungen') }, '⚙️')),
-    el('section', { class: 'inhalt' },
+    el('section', { class: 'inhalt' }, defektHinweis,
       el('button', { class: 'gross primaer', 'data-aktion': 'neu', onclick: () => ctx.navigiere('#/neu') }, tx('neuesTurnierKnopf')),
       turniere.length ? el('ul', { class: 'liste' }, turniere.map(eintrag)) : el('p', { class: 'leer' }, tx('keineTurniere')),
       el('button', { 'data-aktion': 'import', onclick: () => datei.click() }, tx('sicherungImportieren')), datei, meldung,
