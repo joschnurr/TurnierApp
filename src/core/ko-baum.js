@@ -1,8 +1,9 @@
 // Daten für die grafische K.-o.-Übersicht (Oberfläche und PDF). Rein, ohne DOM.
 import { spielTitel, seitenName, seitenTeam, teamHex, ergebnisText } from './texte.js';
 import { sieger } from './ko.js';
+import { t } from './sprache.js';
 
-const RUNDEN = [['vf', 'Viertelfinale'], ['hf', 'Halbfinale'], ['finale', 'Finale']];
+const RUNDEN = ['vf', 'hf', 'finale'];
 const PLATZIERUNG = ['p3', 'p5', 'p7'];
 
 function eintrag(turnier, s) {
@@ -24,7 +25,7 @@ function eintrag(turnier, s) {
 export function koBaum(turnier) {
   const ko = turnier.spiele.filter((s) => s.phase !== 'gruppe');
   if (!ko.length) return null;
-  const runden = RUNDEN.map(([phase, titel]) => ({ titel, spiele: ko.filter((s) => s.phase === phase).map((s) => eintrag(turnier, s)) }))
+  const runden = RUNDEN.map((phase) => ({ titel: t(phase), spiele: ko.filter((s) => s.phase === phase).map((s) => eintrag(turnier, s)) }))
     .filter((r) => r.spiele.length);
   // Von hinten nach vorn ordnen: die zwei Spiele, deren Sieger aufeinandertreffen, stehen untereinander
   for (let c = runden.length - 2; c >= 0; c--) {

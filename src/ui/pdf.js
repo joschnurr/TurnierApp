@@ -1,4 +1,5 @@
 // PDF-Auswertung mit jsPDF (A4 hoch) und Weitergabe über das Teilen-Menü des Handys.
+import { t as tx } from '../core/sprache.js';
 import { jsPDF } from 'jspdf';
 import { auswertung, pdfText } from '../core/auswertung.js';
 import { koBaum } from '../core/ko-baum.js';
@@ -31,12 +32,12 @@ function pdfTrikot(doc, x, y, g, hex) {
 
 // Turnierbaum: Spalten je Runde, Kästen mit Linien zum nächsten Spiel, darunter Platzierungsspiele.
 function zeichneKoBaum(doc, baum, ueberschrift, yJetzt) {
-  ueberschrift('K.-o.-Runde');
+  ueberschrift(tx('koRunde'));
   const oben = yJetzt() + 4; const hoehe = 150; const kastenH = 16;
   const spalten = baum.runden.length; const kastenB = Math.min(58, (BREITE - 2 * RAND - (spalten - 1) * 12) / spalten);
   const abstandX = spalten > 1 ? (BREITE - 2 * RAND - spalten * kastenB) / (spalten - 1) : 0;
   const kasten = (sp, x, y, b) => {
-    doc.setDrawColor(...(sp.titel === 'Finale' ? [184, 134, 11] : [150, 150, 150])); doc.setLineWidth(sp.titel === 'Finale' ? 0.8 : 0.3);
+    doc.setDrawColor(...(sp.titel === tx('finale') ? [184, 134, 11] : [150, 150, 150])); doc.setLineWidth(sp.titel === tx('finale') ? 0.8 : 0.3);
     doc.setFillColor(255, 255, 255); doc.roundedRect(x, y, b, kastenH, 1.5, 1.5, 'FD');
     doc.setFontSize(7); doc.setTextColor(110); doc.setFont('helvetica', 'normal');
     doc.text(sp.titel + (sp.ergebnis ? `   ${sp.ergebnis}` : ''), x + 2, y + 3.6);
@@ -73,7 +74,7 @@ function zeichneKoBaum(doc, baum, ueberschrift, yJetzt) {
   if (baum.platzierung.length) {
     const y0 = oben + hoehe + 14;
     doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(11, 107, 58);
-    doc.text('Platzierungsspiele', RAND, y0); doc.setTextColor(0);
+    doc.text(pdfText(tx('platzierungsspiele')), RAND, y0); doc.setTextColor(0);
     const b = Math.min(58, (BREITE - 2 * RAND - (baum.platzierung.length - 1) * 6) / baum.platzierung.length);
     baum.platzierung.forEach((sp, i) => kasten(sp, RAND + i * (b + 6), y0 + 3, b));
   }
@@ -124,14 +125,15 @@ export function erstellePdf(turnier, { siegerbild } = {}) {
   doc.setFont('helvetica', 'bold'); doc.setFontSize(20);
   doc.text(a.titel, RAND, y + 7); y += 12;
   doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.setTextColor(90);
-  doc.text(`${a.datum}${a.vorlaeufig ? ' · vorläufiger Stand' : ''}`, RAND, y); doc.setTextColor(0); y += 8;
+  doc.text(`${a.datum}${a.vorlaeufig ? tx('vorlaeufigerStand') : ''}`, RAND, y); doc.setTextColor(0); y += 8;
 
-  ueberschrift(`${a.mehrereRunden ? 'Tageswertung – ' : ''}${a.vorlaeufig ? 'Platzierung (vorläufig)' : 'Endplatzierung'}`);
-  tabelleZeichnen([{ titel: 'Platz', breite: 18, rechts: true }, { titel: 'Mannschaft', breite: 120, trikot: true }],
+  ueberschrift(`${a.mehrereRunden ? tx('tageswertungStrich') : ''}${a.vorlaeufig ? tx('platzierungVorlaeufig') : tx('endplatzierung')}`);
+  tabelleZeichnen([{ titel: tx('spaltePlatz'), breite: 18, rechts: true }, { titel: tx('spalteMannschaft'), breite: 120, trikot: true }],
     a.platzierung.map((p) => [`${p.rang}.`, p.name]), { fett: (w) => w[0] === '1.', farben: a.platzierung.map((p) => p.hex) });
 
-  const tabSpalten = [{ titel: 'Pl.', breite: 10, rechts: true }, { titel: 'Mannschaft', breite: 72, trikot: true }, ...['Sp', 'S', 'U', 'N'].map((t) => ({ titel: t, breite: 11, rechts: true })),
-    { titel: 'Tore', breite: 18, rechts: true }, { titel: 'Diff', breite: 14, rechts: true }, { titel: 'Pkt', breite: 14, rechts: true }];
+  const tabSpalten = [{ titel: tx('spaltePlatzKurz'), breite: 10, rechts: true }, { titel: tx('spalteMannschaft'), breite: 72, trikot: true },
+    ...['spalteSpiele', 'spalteSiege', 'spalteUnentschieden', 'spalteNiederlagen'].map((s) => ({ titel: tx(s), breite: 11, rechts: true })),
+    { titel: tx('spalteTore'), breite: 18, rechts: true }, { titel: tx('spalteDiff'), breite: 14, rechts: true }, { titel: tx('spaltePunkte'), breite: 14, rechts: true }];
   for (const t of a.tabellen) {
     ueberschrift(t.titel);
     tabelleZeichnen(tabSpalten, t.zeilen.map((z) => [z.rang, z.name, z.sp, z.s, z.u, z.n, z.tore, z.diff, z.punkte]), { fett: (_, i) => i === 8, farben: t.zeilen.map((z) => z.hex) });
@@ -147,15 +149,15 @@ export function erstellePdf(turnier, { siegerbild } = {}) {
   if (baum) { doc.addPage(); y = RAND; zeichneKoBaum(doc, baum, ueberschrift, () => y); }
 
   doc.addPage(); y = RAND;
-  ueberschrift('Alle Spiele');
-  tabelleZeichnen([{ titel: 'Zeit', breite: 14 }, { titel: 'Runde', breite: 36 }, { titel: 'Heim', breite: 50 }, { titel: 'Ergebnis', breite: 30, mitte: true }, { titel: 'Gast', breite: 50 }],
+  ueberschrift(tx('alleSpiele'));
+  tabelleZeichnen([{ titel: tx('spalteZeit'), breite: 14 }, { titel: tx('spalteRunde'), breite: 36 }, { titel: tx('spalteHeim'), breite: 50 }, { titel: tx('spalteErgebnis'), breite: 30, mitte: true }, { titel: tx('spalteGast'), breite: 50 }],
     a.spiele.map((s) => [s.zeit, s.phaseText, s.heim, s.ergebnis || '-', s.gast]));
 
   const seiten = doc.getNumberOfPages();
   for (let i = 1; i <= seiten; i++) {
     doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(120);
     doc.text(`${a.titel} · ${a.datum}`, RAND, 290);
-    doc.text(`Seite ${i} von ${seiten} · TurnierApp`, BREITE - RAND, 290, { align: 'right' });
+    doc.text(tx('seiteVon', i, seiten), BREITE - RAND, 290, { align: 'right' });
   }
   return doc.output('blob');
 }

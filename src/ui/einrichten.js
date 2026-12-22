@@ -1,9 +1,10 @@
 // Turnier einrichten: Einstellungen, Mannschaften, Modus, Auslosung.
+import { t as tx } from '../core/sprache.js';
 import { neuesTurnier, pruefeEinstellungen, einstellungenVon, bearbeite, spielAnzahl, turnierDauerSek } from '../core/turnier.js';
 import { sekAus, mmss, heuteLokal, naechsteFuenfMinuten } from './dom.js';
 import { zeitwahl } from './zeitwahl.js';
 import { platzierungsText } from '../core/ko.js';
-import { FARBEN, farbeVon } from '../core/farben.js';
+import { FARBEN, farbeVon, farbName, farbeAusName } from '../core/farben.js';
 import { trikotEl } from './trikot.js';
 
 const VORGABE = ['blau', 'gruen', 'weiss', 'rot'];
@@ -26,22 +27,22 @@ export function zeigeEinrichten(wurzel, ctx, id) {
   const zustand = v
     ? { teams: v.teamNamen.map((n, i) => {
       const farbe = v.teamFarben?.[i] ?? null;
-      return { name: farbeVon(farbe)?.name === n ? '' : n, farbe, gruppe: Object.entries(v.gruppenVonHand).find(([, l]) => l.includes(n))?.[0] ?? 'A' };
+      return { name: farbe && farbeAusName(n)?.id === farbe ? '' : n, farbe, gruppe: Object.entries(v.gruppenVonHand).find(([, l]) => l.includes(n))?.[0] ?? 'A' };
     }), vonHand: v.modus !== 'liga' }
     : { teams: mische(VORGABE, ctx.fenster.Math?.random ?? Math.random).map((farbe, i) => ({ name: '', farbe, gruppe: i % 2 ? 'B' : 'A' })), vonHand: false };
-  const anzeige = (t) => t.name.trim() || farbeVon(t.farbe)?.name || '';
+  const anzeige = (t) => t.name.trim() || farbName(farbeVon(t.farbe)) || '';
 
   const feld = (label, eingabe) => el('label', { class: 'feld' }, el('span', {}, label), eingabe);
-  const name = el('input', { id: 'f-name', value: v?.name ?? 'Turnier', autocomplete: 'off' });
+  const name = el('input', { id: 'f-name', value: v?.name ?? tx('standardTurnier'), autocomplete: 'off' });
   const datum = el('input', { id: 'f-datum', type: 'date', value: v?.datum ?? heute });
   const start = el('input', { id: 'f-start', type: 'time', value: v?.start ?? naechsteFuenfMinuten(new ctx.fenster.Date(ctx.jetzt())) });
-  const spielzeitWahl = zeitwahl(ctx, { id: 'f-spielzeit', name: 'Spielzeit', sek: v ? v.spielzeitSek : 420, min: 30, vorschlaege: [5, 6, 7, 8, 10, 12] });
-  const pauseWahl = zeitwahl(ctx, { id: 'f-pause', name: 'Pause', sek: v ? v.pauseSek : 60, min: 0, vorschlaege: [0, 1, 2, 3, 5] });
+  const spielzeitWahl = zeitwahl(ctx, { id: 'f-spielzeit', name: tx('spielzeit'), sek: v ? v.spielzeitSek : 420, min: 30, vorschlaege: [5, 6, 7, 8, 10, 12] });
+  const pauseWahl = zeitwahl(ctx, { id: 'f-pause', name: tx('pause'), sek: v ? v.pauseSek : 60, min: 0, vorschlaege: [0, 1, 2, 3, 5] });
   const spielzeit = spielzeitWahl.eingabe; const pause = pauseWahl.eingabe;
-  const gruppenOption = el('option', { value: 'gruppen-ko' }, 'Gruppen + K.-o.-Runde');
-  const modus = el('select', { id: 'f-modus' }, el('option', { value: 'liga' }, 'Jeder gegen jeden'), gruppenOption);
-  const vierGruppen = el('option', { value: '4' }, '4 Gruppen');
-  const gruppen = el('select', { id: 'f-gruppen' }, el('option', { value: '2' }, '2 Gruppen'), vierGruppen);
+  const gruppenOption = el('option', { value: 'gruppen-ko' }, tx('gruppenKo'));
+  const modus = el('select', { id: 'f-modus' }, el('option', { value: 'liga' }, tx('jederGegenJeden')), gruppenOption);
+  const vierGruppen = el('option', { value: '4' }, tx('gruppenAnzahl', 4));
+  const gruppen = el('select', { id: 'f-gruppen' }, el('option', { value: '2' }, tx('gruppenAnzahl', 2)), vierGruppen);
   const finale = el('input', { id: 'f-finale', type: 'checkbox', checked: Boolean(v?.finale) });
   const platzierung = el('input', { id: 'f-platzierung', type: 'checkbox', checked: v ? Boolean(v.platzierungsspiele) : true });
   const zufall = el('input', { id: 'f-zufall', type: 'radio', name: 'auslosung', checked: !zustand.vonHand });
@@ -53,7 +54,7 @@ export function zeigeEinrichten(wurzel, ctx, id) {
     if (zustand.teams.length >= MAX_TEAMS) return;
     zustand.teams.push({ name: '', farbe: FARBEN.find((f) => !zustand.teams.some((t) => t.farbe === f.id))?.id ?? null, gruppe: 'A' });
     zeichneTeams();
-  } }, '+ Mannschaft');
+  } }, tx('mannschaftPlus'));
   const plusPlatz = el('div', {});
   const fehler = el('div', { class: 'fehler', role: 'alert' });
   // Vorschau: wie viele Spiele, wie lange, voraussichtliches Ende – folgt jeder Änderung
@@ -66,7 +67,7 @@ export function zeigeEinrichten(wurzel, ctx, id) {
     const dauer = turnierDauerSek(anzahl, e.spielzeitSek, e.pauseSek);
     const [h, m] = (e.start || '00:00').split(':').map(Number);
     const ende = Math.floor((h * 3600 + m * 60 + dauer) / 60) % (24 * 60);
-    vorschau.textContent = `${anzahl} Spiele · Dauer ${dauerText(dauer)} · Ende ca. ${String(Math.floor(ende / 60)).padStart(2, '0')}:${String(ende % 60).padStart(2, '0')}`;
+    vorschau.textContent = tx('vorschau', anzahl, dauerText(dauer), `${String(Math.floor(ende / 60)).padStart(2, '0')}:${String(ende % 60).padStart(2, '0')}`);
   };
   const gruppenNamen = () => ['A', 'B', 'C', 'D'].slice(0, Number(gruppen.value));
 
@@ -85,27 +86,27 @@ export function zeigeEinrichten(wurzel, ctx, id) {
     if (modus.value === 'liga' || zustand.vonHand) { losPlatz.replaceChildren(); return; }
     losPlatz.replaceChildren(el('div', { class: 'auslosung-vorschau' },
       el('div', { class: 'los-gruppen' }, gruppenNamen().map((g) => el('div', { class: 'los-gruppe' },
-        el('strong', {}, `Gruppe ${g}`),
+        el('strong', {}, tx('gruppe', g)),
         zustand.teams.filter((t) => t.gruppe === g).map((t) => el('div', { class: 'los-team' }, trikotEl(ctx.doc, farbeVon(t.farbe)?.hex, 20), anzeige(t)))))),
-      el('button', { type: 'button', 'data-aktion': 'neu-auslosen', onclick: () => { lose(); zeichneTeams(); } }, '🎲 Neu auslosen')));
+      el('button', { type: 'button', 'data-aktion': 'neu-auslosen', onclick: () => { lose(); zeichneTeams(); } }, tx('neuAuslosen'))));
   };
 
   const zeichneTeams = () => {
     if (!zustand.vonHand && losStand !== `${zustand.teams.length}|${gruppen.value}`) lose();
     teamListe.replaceChildren(...zustand.teams.map((t, i) => el('li', {},
-      el('select', { class: 'team-farbe', 'aria-label': `Farbe Mannschaft ${i + 1}`, onchange: (e) => { t.farbe = e.target.value || null; zeichneTeams(); } },
-        el('option', { value: '', selected: !t.farbe }, '– Farbe –'),
+      el('select', { class: 'team-farbe', 'aria-label': tx('farbeMannschaft', i + 1), onchange: (e) => { t.farbe = e.target.value || null; zeichneTeams(); } },
+        el('option', { value: '', selected: !t.farbe }, tx('farbeWaehlen')),
         // nur freie Farben und die eigene – vergebene fehlen ganz (iOS zeigt ausgegraute trotzdem)
         FARBEN.filter((f) => f.id === t.farbe || !zustand.teams.some((o) => o !== t && o.farbe === f.id))
-          .map((f) => el('option', { value: f.id, selected: t.farbe === f.id }, f.name))),
+          .map((f) => el('option', { value: f.id, selected: t.farbe === f.id }, farbName(f)))),
       trikotEl(ctx.doc, farbeVon(t.farbe)?.hex, 30),
-      el('input', { class: 'team-name', value: t.name, placeholder: farbeVon(t.farbe)?.name ?? 'Name', 'aria-label': `Name Mannschaft ${i + 1} (optional)`, oninput: (e) => { t.name = e.target.value; zeichneAuslosung(); } }),
+      el('input', { class: 'team-name', value: t.name, placeholder: farbName(farbeVon(t.farbe)) ?? tx('name'), 'aria-label': tx('nameMannschaft', i + 1), oninput: (e) => { t.name = e.target.value; zeichneAuslosung(); } }),
       zustand.vonHand && modus.value !== 'liga'
-        ? el('select', { class: 'team-gruppe', 'aria-label': 'Gruppe', onchange: (e) => { t.gruppe = e.target.value; zeigePlatzierung(); } },
+        ? el('select', { class: 'team-gruppe', 'aria-label': tx('gruppen'), onchange: (e) => { t.gruppe = e.target.value; zeigePlatzierung(); } },
           gruppenNamen().map((g) => el('option', { value: g, selected: t.gruppe === g }, g)))
         : null,
-      el('button', { class: 'klein', 'data-aktion': 'team-weg', 'aria-label': 'Mannschaft entfernen', onclick: () => { zustand.teams.splice(i, 1); zeichneTeams(); } }, '✕'))));
-    plusPlatz.replaceChildren(...(zustand.teams.length < MAX_TEAMS ? [plusKnopf] : [ctx.el('p', { class: 'hinweis-text' }, `Höchstzahl ${MAX_TEAMS} Mannschaften erreicht.`)]));
+      el('button', { class: 'klein', 'data-aktion': 'team-weg', 'aria-label': tx('mannschaftEntfernen'), onclick: () => { zustand.teams.splice(i, 1); zeichneTeams(); } }, '✕'))));
+    plusPlatz.replaceChildren(...(zustand.teams.length < MAX_TEAMS ? [plusKnopf] : [ctx.el('p', { class: 'hinweis-text' }, tx('hoechstzahl', MAX_TEAMS))]));
     zeichneAuslosung();
     zeigePlatzierung();
   };
@@ -143,12 +144,12 @@ export function zeigeEinrichten(wurzel, ctx, id) {
   zufall.addEventListener('click', () => { zustand.vonHand = false; zeichneTeams(); });
   hand.addEventListener('click', () => { zustand.vonHand = true; zeichneTeams(); });
 
-  const gruppenZeile = feld('Gruppen', gruppen);
+  const gruppenZeile = feld(tx('gruppen'), gruppen);
   const platzText = el('span', {});
   const platzZeile = el('label', { class: 'schalter' }, platzierung, platzText);
-  const finaleZeile = el('label', { class: 'schalter' }, finale, ' Finale 1. gegen 2.');
-  const auslosungZeile = el('fieldset', { class: 'auslosung' }, el('legend', {}, 'Gruppen auslosen'),
-    el('label', { class: 'schalter' }, zufall, ' zufällig'), el('label', { class: 'schalter' }, hand, ' von Hand'), losPlatz);
+  const finaleZeile = el('label', { class: 'schalter' }, finale, tx('finaleErsterZweiter'));
+  const auslosungZeile = el('fieldset', { class: 'auslosung' }, el('legend', {}, tx('gruppenAuslosen')),
+    el('label', { class: 'schalter' }, zufall, tx('zufaellig')), el('label', { class: 'schalter' }, hand, tx('vonHand')), losPlatz);
 
   const einstellungen = () => {
     const e = {
@@ -165,7 +166,7 @@ export function zeigeEinrichten(wurzel, ctx, id) {
   const speichern = () => {
     const e = einstellungen();
     const meldungen = pruefeEinstellungen(e);
-    if (Number.isNaN(e.spielzeitSek)) meldungen.unshift('Spielzeit bitte als mm:ss eingeben, z. B. 7:00.');
+    if (Number.isNaN(e.spielzeitSek)) meldungen.unshift(tx('spielzeitFormat'));
     fehler.replaceChildren(...meldungen.map((m) => el('p', {}, m)));
     if (meldungen.length) { fehler.scrollIntoView?.(); return; }
     let t;
@@ -175,15 +176,15 @@ export function zeigeEinrichten(wurzel, ctx, id) {
   };
 
   wurzel.append(
-    el('header', { class: 'kopf' }, el('button', { class: 'kopf-knopf', onclick: () => ctx.navigiere('#/'), 'aria-label': 'Zurück' }, '‹'), el('h1', {}, vorlage ? 'Turnier bearbeiten' : 'Neues Turnier')),
+    el('header', { class: 'kopf' }, el('button', { class: 'kopf-knopf', onclick: () => ctx.navigiere('#/'), 'aria-label': tx('zurueck') }, '‹'), el('h1', {}, vorlage ? tx('turnierBearbeiten') : tx('neuesTurnier'))),
     el('section', { class: 'inhalt formular' },
-      feld('Name', name), el('div', { class: 'zeile' }, feld('Datum', datum), feld('Anstoß', start)),
-      feld('Spielzeit je Spiel', spielzeitWahl), feld('Pause zwischen den Spielen', pauseWahl),
-      feld('Modus', modus), gruppenZeile, platzZeile, finaleZeile, auslosungZeile,
-      el('h2', {}, 'Mannschaften'), teamListe,
+      feld(tx('name'), name), el('div', { class: 'zeile' }, feld(tx('datum'), datum), feld(tx('anstoss'), start)),
+      feld(tx('spielzeitJeSpiel'), spielzeitWahl), feld(tx('pauseZwischen'), pauseWahl),
+      feld(tx('modus'), modus), gruppenZeile, platzZeile, finaleZeile, auslosungZeile,
+      el('h2', {}, tx('mannschaften')), teamListe,
       plusPlatz,
       vorschau, fehler,
-      el('button', { id: 'f-speichern', class: 'gross primaer', onclick: speichern }, vorlage ? 'Speichern' : 'Turnier anlegen')),
+      el('button', { id: 'f-speichern', class: 'gross primaer', onclick: speichern }, vorlage ? tx('speichern') : tx('turnierAnlegen'))),
   );
   for (const feldEl of [spielzeit, pause, start, finale, platzierung, gruppen, modus]) {
     feldEl.addEventListener('input', aktualisiereVorschau); feldEl.addEventListener('change', aktualisiereVorschau);

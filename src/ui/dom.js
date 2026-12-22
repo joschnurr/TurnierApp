@@ -1,4 +1,5 @@
 // Kleiner DOM-Helfer: el('button', { class: 'x', onclick }, 'Text', kind…).
+import { datumText } from '../core/sprache.js';
 export function el(doc, tag, attrs = {}, ...kinder) {
   const e = doc.createElement(tag);
   for (const [k, v] of Object.entries(attrs ?? {})) {
@@ -20,7 +21,8 @@ export function sekAus(text) {
 }
 export const mmss = (sek) => `${Math.floor(sek / 60)}:${String(sek % 60).padStart(2, '0')}`;
 
-export const datumDeutsch = (iso) => { const [j, m, t] = String(iso).split('-'); return t ? `${t}.${m}.${j}` : iso; };
+// Datum in der aktiven Sprache (Name bleibt für die Aufrufer).
+export const datumDeutsch = (iso) => datumText(iso);
 
 // Heutiges Datum in Ortszeit (toISOString wäre UTC – kurz nach Mitternacht noch „gestern“).
 export const heuteLokal = (fenster = globalThis) => { const d = new fenster.Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };

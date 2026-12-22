@@ -1,5 +1,6 @@
 // Siegerbild: Abschlusstabelle im Stadionlook (1080×1350), gezeichnet auf einem Canvas.
 // Alles ist Grafik – kein Foto, keine Emoji –, damit es auf jedem Gerät gleich aussieht.
+import { t as uebersetze } from '../core/sprache.js';
 import { siegerbildDaten } from '../core/siegerbild-daten.js';
 import { trikotPunkte } from '../core/trikot-form.js';
 import { istHell, verlaufVon } from '../core/farben.js';
@@ -179,7 +180,7 @@ function zeile(c, z, y, h) {
   trikot(c, tx, mitte - ts / 2, ts, z.hex);
   // Punkte | Tore rechtsbündig; der Name bekommt den Platz bis davor
   c.font = `800 ${Math.round(Math.max(24, 32 * s))}px ${SCHRIFT}`;
-  const tore = `${z.tore} Tore`; const punkte = `${z.punkte} ${z.punkte === 1 ? 'Punkt' : 'Punkte'}`;
+  const tore = uebersetze('toreZahl', z.tore); const punkte = uebersetze('punkteZahl', z.punkte);
   const rechts = x + w - 30;
   const toreBreite = c.measureText(tore).width; const punkteBreite = c.measureText(punkte).width;
   const strich1 = rechts - toreBreite - 22; const strich2 = strich1 - 22 - punkteBreite - 22;
@@ -231,13 +232,13 @@ export function zeichneSiegerbild(c, daten) {
   c.save(); c.textAlign = 'center'; c.textBaseline = 'alphabetic';
   // Turniername klein oben
   c.fillStyle = '#ffffff';
-  c.fillText(passendeSchrift(c, daten.vorlaeufig ? `${daten.titel} – Zwischenstand` : daten.titel, 46, 640, 'italic 800'), BREITE / 2, 105);
+  c.fillText(passendeSchrift(c, daten.vorlaeufig ? `${daten.titel} – ${uebersetze('zwischenstand')}` : daten.titel, 46, 640, 'italic 800'), BREITE / 2, 105);
   c.fillStyle = verlauf(c, 340, 0, 740, 0, ['rgba(242,201,76,0)', GOLD[1], 'rgba(242,201,76,0)']);
   c.fillRect(340, 125, 400, 4);
   // Überschrift
   c.shadowColor = 'rgba(0,0,0,0.7)'; c.shadowBlur = 12;
   c.fillStyle = '#ffffff';
-  c.fillText(passendeSchrift(c, 'TURNIER –', 104, 560), BREITE / 2, 235);
+  c.fillText(passendeSchrift(c, uebersetze('turnierKopf'), 104, 560), BREITE / 2, 235);
   c.fillStyle = verlauf(c, 0, 260, 0, 345, GOLD);
   c.fillText(passendeSchrift(c, daten.untertitel.toUpperCase(), 100, 860), BREITE / 2, 345);
   c.shadowBlur = 0;
@@ -266,7 +267,7 @@ export function zeichneSiegerbild(c, daten) {
     c.restore();
   }
 
-  banner(c, daten.vorlaeufig ? 'Zwischenstand' : daten.sieger ? `Glückwunsch an ${daten.sieger}!` : 'Starkes Turnier!');
+  banner(c, daten.vorlaeufig ? uebersetze('zwischenstand') : daten.sieger ? uebersetze('glueckwunsch', daten.sieger) : uebersetze('starkesTurnier'));
   ball(c, BREITE - 90, HOEHE - 62, 68);
 }
 

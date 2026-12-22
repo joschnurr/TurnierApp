@@ -1,12 +1,13 @@
 // Turnier anlegen und bearbeiten. Jede Operation liefert ein NEUES Turnier-Objekt (der alte
-// Stand bleibt unverändert) und wirft bei unzulässigen Schritten einen Error mit deutscher Meldung.
+// Stand bleibt unverändert) und wirft bei unzulässigen Schritten einen Error mit Meldung in der aktiven Sprache.
 import { teileGruppen, gruppenSpiele, rundenVon, rundeVonSpiel } from './spielplan.js';
 
 export { rundenVon } from './spielplan.js';
 import { koSpiele, loeseAuf } from './ko.js';
 import { GRUPPEN_NAMEN } from './spielplan.js';
 import { neueUhr, starte, pausiere } from './uhr.js';
-import { farbeVon } from './farben.js';
+import { farbeVon, farbName } from './farben.js';
+import { t as text } from './sprache.js';
 import { tabelle } from './tabelle.js';
 
 export const neueId = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
@@ -26,30 +27,30 @@ export function standardWahl(e) {
 }
 
 // Angezeigter Name: eingegebener Name, sonst der Name der Trikotfarbe.
-const anzeigeNamen = (e) => (e.teamNamen ?? []).map((n, i) => norm(n) || farbeVon(e.teamFarben?.[i])?.name || '');
+const anzeigeNamen = (e) => (e.teamNamen ?? []).map((n, i) => norm(n) || farbName(farbeVon(e.teamFarben?.[i])) || '');
 
 export function pruefeEinstellungen(e) {
   const fehler = [];
   const namen = anzeigeNamen(e);
-  if (namen.length < 3) fehler.push('Es braucht mindestens 3 Mannschaften.');
-  if (namen.length > 16) fehler.push('Es gehen höchstens 16 Mannschaften.');
-  if (namen.some((x) => !x)) fehler.push('Ein Mannschaftsname ist leer.');
+  if (namen.length < 3) fehler.push(text('mindestens3'));
+  if (namen.length > 16) fehler.push(text('hoechstens16'));
+  if (namen.some((x) => !x)) fehler.push(text('nameLeer'));
   const gesehen = new Map();
   for (const x of namen.filter(Boolean)) {
     const k = x.toLocaleLowerCase('de');
-    if (gesehen.has(k)) fehler.push(`Der Name „${gesehen.get(k)}“ ist doppelt.`); else gesehen.set(k, x);
+    if (gesehen.has(k)) fehler.push(text('nameDoppelt', gesehen.get(k))); else gesehen.set(k, x);
   }
-  if (!(e.spielzeitSek > 0)) fehler.push('Die Spielzeit muss größer als 0 sein.');
-  if (!(e.pauseSek >= 0)) fehler.push('Die Pause darf nicht negativ sein.');
-  if (!/^\d{1,2}:\d{2}$/.test(e.start ?? '')) fehler.push('Die Startzeit fehlt (Format hh:mm).');
+  if (!(e.spielzeitSek > 0)) fehler.push(text('spielzeitPositiv'));
+  if (!(e.pauseSek >= 0)) fehler.push(text('pauseNegativ'));
+  if (!/^\d{1,2}:\d{2}$/.test(e.start ?? '')) fehler.push(text('startzeitFehlt'));
   const w = standardWahl(e);
-  if (w.modus === 'gruppen-ko' && namen.length >= 3 && namen.length < 5) fehler.push('Gruppen + K.-o.-Runde gibt es ab 5 Mannschaften.');
-  if (![1, 2, 4].includes(w.gruppenAnzahl)) fehler.push('Es gehen 1, 2 oder 4 Gruppen.');
-  else if (w.modus !== 'liga' && namen.length < w.gruppenAnzahl * 2) fehler.push(`Für ${w.gruppenAnzahl} Gruppen braucht es mindestens ${w.gruppenAnzahl * 2} Mannschaften (2 je Gruppe).`);
+  if (w.modus === 'gruppen-ko' && namen.length >= 3 && namen.length < 5) fehler.push(text('gruppenAb5'));
+  if (![1, 2, 4].includes(w.gruppenAnzahl)) fehler.push(text('gruppen124'));
+  else if (w.modus !== 'liga' && namen.length < w.gruppenAnzahl * 2) fehler.push(text('gruppenMindestens', w.gruppenAnzahl));
   if (e.gruppenVonHand) {
     const zugeteilt = Object.values(e.gruppenVonHand).flat().map(norm);
-    if (zugeteilt.length !== namen.length || !namen.every((x) => zugeteilt.includes(x))) fehler.push('Jede Mannschaft muss genau einer Gruppe zugeteilt sein.');
-    else if (Object.values(e.gruppenVonHand).some((l) => l.length < 2)) fehler.push('Jede Gruppe braucht mindestens 2 Mannschaften.');
+    if (zugeteilt.length !== namen.length || !namen.every((x) => zugeteilt.includes(x))) fehler.push(text('jedeEinerGruppe'));
+    else if (Object.values(e.gruppenVonHand).some((l) => l.length < 2)) fehler.push(text('gruppeMindestens2'));
   }
   return fehler;
 }
@@ -64,7 +65,7 @@ export function neuesTurnier(e) {
     ? Object.fromEntries(Object.entries(e.gruppenVonHand).map(([g, l]) => [g, l.map((n) => idVon.get(norm(n)))]))
     : teileGruppen(teams.map((t) => t.id), w.gruppenAnzahl, e.zufall);
   const t = {
-    formatVersion: 1, id: neueId(), name: norm(e.name) || 'Turnier', datum: e.datum, start: e.start,
+    formatVersion: 1, id: neueId(), name: norm(e.name) || text('standardTurnier'), datum: e.datum, start: e.start,
     spielzeitSek: e.spielzeitSek, pauseSek: e.pauseSek, ...w, teams, gruppen, los: {}, spiele: [], uhr: null,
   };
   t.spiele = [...gruppenSpiele(gruppen), ...koSpiele(t)];
@@ -73,18 +74,18 @@ export function neuesTurnier(e) {
 
 const finde = (t, spielId) => {
   const s = t.spiele.find((x) => x.id === spielId);
-  if (!s) throw new Error('Spiel nicht gefunden.');
+  if (!s) throw new Error(text('spielNichtGefunden'));
   return s;
 };
 
 export function anpfiff(turnier, spielId, jetzt) {
   const t = kopie(turnier);
   const s = finde(t, spielId);
-  if (t.uhr && t.uhr.spielId !== spielId) throw new Error('Es läuft noch ein anderes Spiel – erst abpfeifen.');
-  if (s.status === 'beendet') throw new Error('Das Spiel ist schon beendet.');
+  if (t.uhr && t.uhr.spielId !== spielId) throw new Error(text('anderesSpielLaeuft'));
+  if (s.status === 'beendet') throw new Error(text('spielSchonBeendet'));
   if (s.status === 'offen') {
     const h = loeseAuf(t, s.heim); const g = loeseAuf(t, s.gast);
-    if (!h || !g) throw new Error('Die Paarung steht noch nicht fest.');
+    if (!h || !g) throw new Error(text('paarungOffen'));
     Object.assign(s, { heimTeam: h, gastTeam: g, tore: [0, 0], status: 'laeuft' });
     t.uhr = neueUhr(spielId, rundeVonSpiel(t, s).spielzeitSek * 1000);
   }
@@ -108,7 +109,7 @@ export function tor(turnier, spielId, seite, delta) {
 
 const pruefeKoUnentschieden = (s, siebenmeter) => {
   if (s.phase !== 'gruppe' && s.tore[0] === s.tore[1] && (!siebenmeter || siebenmeter[0] === siebenmeter[1])) {
-    throw new Error('Unentschieden im K.-o.-Spiel: bitte das Siebenmeterschießen eintragen.');
+    throw new Error(text('koUnentschieden'));
   }
 };
 
@@ -128,7 +129,7 @@ export function setzeErgebnis(turnier, spielId, tore, siebenmeter = null) {
   const s = finde(t, spielId);
   if (s.heimTeam === null) {
     const h = loeseAuf(t, s.heim); const g = loeseAuf(t, s.gast);
-    if (!h || !g) throw new Error('Die Paarung steht noch nicht fest.');
+    if (!h || !g) throw new Error(text('paarungOffen'));
     s.heimTeam = h; s.gastTeam = g;
   }
   s.tore = tore.map((x) => Math.max(0, Math.trunc(Number(x) || 0)));
@@ -165,7 +166,7 @@ export const begonnen = (t) => t.spiele.some((s) => s.status !== 'offen');
 
 // Einstellungen ändern, solange kein Spiel begonnen hat; die ID bleibt.
 export function bearbeite(turnier, e) {
-  if (begonnen(turnier)) throw new Error('Es hat schon ein Spiel begonnen – Einstellungen sind nicht mehr änderbar.');
+  if (begonnen(turnier)) throw new Error(text('schonBegonnen'));
   return { ...neuesTurnier(e), id: turnier.id };
 }
 
@@ -183,11 +184,11 @@ export const rundeFertig = (t) => t.spiele.length > 0 && t.spiele.every((s) => s
 // Weitere Runde „jeder gegen jeden“ (nur in diesem Modus): gleiche Mannschaften, neu gemischte
 // Reihenfolge, Heim und Gast gegenüber der Vorrunde getauscht, eigene Spielzeit/Pause/Startzeit.
 export function neueRunde(turnier, { spielzeitSek, pauseSek, start }, zufall = Math.random) {
-  if (turnier.modus !== 'liga') throw new Error('Weitere Runden gibt es nur im Modus „Jeder gegen jeden“.');
-  if (!rundeFertig(turnier)) throw new Error('Es sind noch nicht alle Spiele beendet.');
-  if (!(spielzeitSek > 0)) throw new Error('Die Spielzeit muss größer als 0 sein.');
-  if (!(pauseSek >= 0)) throw new Error('Die Pause darf nicht negativ sein.');
-  if (!/^\d{1,2}:\d{2}$/.test(start ?? '')) throw new Error('Die Startzeit fehlt (Format hh:mm).');
+  if (turnier.modus !== 'liga') throw new Error(text('rundenNurLiga'));
+  if (!rundeFertig(turnier)) throw new Error(text('nichtAlleBeendet'));
+  if (!(spielzeitSek > 0)) throw new Error(text('spielzeitPositiv'));
+  if (!(pauseSek >= 0)) throw new Error(text('pauseNegativ'));
+  if (!/^\d{1,2}:\d{2}$/.test(start ?? '')) throw new Error(text('startzeitFehlt'));
   const runden = rundenVon(turnier);
   const nr = runden.length + 1;
   const vorrunde = turnier.spiele.filter((s) => s.phase === 'gruppe' && (s.runde ?? 1) === nr - 1);
@@ -204,11 +205,11 @@ export function neueRunde(turnier, { spielzeitSek, pauseSek, start }, zufall = M
 // kommt in der Los-Reihenfolge vor den Verlierer; das Ergebnis wird für Anzeige und PDF festgehalten.
 export function setzeSiebenmeter(turnier, gruppe, [a, b], [ta, tb]) {
   const [x, y] = [Math.trunc(Number(ta)), Math.trunc(Number(tb))];
-  if (!(x >= 0 && y >= 0) || x === y) throw new Error('Das Siebenmeterschießen braucht einen Sieger.');
+  if (!(x >= 0 && y >= 0) || x === y) throw new Error(text('siebenmeterSieger'));
   // Gleichstand ohne eine frühere Entscheidung dieser beiden prüfen (Korrektur erlaubt)
   const ohne = { ...turnier, los: { ...turnier.los, [gruppe]: (turnier.los?.[gruppe] ?? []).filter((id) => id !== a && id !== b) } };
   const offen = tabelle(ohne, gruppe).offen;
-  if (!offen.some((g) => g.includes(a) && g.includes(b))) throw new Error('Zwischen diesen Mannschaften besteht kein Gleichstand.');
+  if (!offen.some((g) => g.includes(a) && g.includes(b))) throw new Error(text('keinGleichstand'));
   const [sieger, verlierer] = x > y ? [a, b] : [b, a];
   const los = (turnier.los?.[gruppe] ?? []).filter((id) => id !== sieger && id !== verlierer);
   const paar = (e) => e.gruppe === gruppe && e.teams.includes(a) && e.teams.includes(b);

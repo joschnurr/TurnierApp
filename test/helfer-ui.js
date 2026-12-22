@@ -3,8 +3,11 @@ import { JSDOM } from 'jsdom';
 import { starteApp } from '../src/ui/app.js';
 import { fakeStorage } from './hilfe.js';
 
-export function neueSeite({ storage = fakeStorage(), dienste = {} } = {}) {
+// sprachen: Spracheinstellung des simulierten Handys (jsdom meldet sonst en-US).
+export function neueSeite({ storage = fakeStorage(), dienste = {}, sprachen = ['de-DE'] } = {}) {
   const dom = new JSDOM('<!DOCTYPE html><html lang="de"><body><main id="app"></main></body></html>', { url: 'https://example.test/' });
+  Object.defineProperty(dom.window.navigator, 'languages', { value: sprachen, configurable: true });
+  Object.defineProperty(dom.window.navigator, 'language', { value: sprachen[0], configurable: true });
   const zeit = { jetzt: 0 };
   const gespielt = [];
   const takte = new Set();
