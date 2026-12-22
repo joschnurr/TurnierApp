@@ -94,6 +94,12 @@ const TEXTE = {
   // Startseite
   neuesTurnierKnopf: ['+ Neues Turnier', '+ New tournament'],
   keineTurniere: ['Noch keine Turniere gespeichert.', 'No tournaments saved yet.'],
+  defekteDaten: ['Ein Teil der gespeicherten Turniere ist beschädigt und wird nicht angezeigt. Die Daten sind noch da: bitte zuerst sichern.', 'Some of the saved tournaments are damaged and not shown. The data is still there: please back it up first.'],
+  defekteSichern: ['Beschädigte Daten sichern', 'Back up damaged data'],
+  defekteVerwerfen: ['Verwerfen', 'Discard'],
+  defekteVerwerfenFrage: ['Beschädigte Daten endgültig löschen? Das lässt sich nicht rückgängig machen.', 'Delete the damaged data for good? This cannot be undone.'],
+  dateiDefekt: ['Beschaedigte_Turnierdaten', 'Damaged_tournament_data'],
+  speicherVoll: ['Nicht gespeichert: Der Speicher des Browsers ist voll oder gesperrt. Bitte alte Turniere sichern und löschen.', 'Not saved: the browser storage is full or blocked. Please back up and delete old tournaments.'],
   sicherungImportieren: ['Sicherung importieren…', 'Import backup…'],
   eintragZeile: [(datum, teams, fertig, alle) => `${datum} · ${teams} Mannschaften · ${fertig}/${alle} Spiele`,
     (datum, teams, fertig, alle) => `${datum} · ${teams} teams · ${fertig}/${alle} matches`],

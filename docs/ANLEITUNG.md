@@ -225,6 +225,8 @@ eingestellt war.
 - **Sichern** auf der Startseite lädt ein Turnier als Datei herunter. Über **Sicherung
   importieren…** kommt es zurück, auch auf ein anderes Handy. Gibt es das Turnier dort schon,
   fragt die App, ob sie eine Kopie anlegen soll.
+- Meldet die Startseite **beschädigte Turnierdaten**, zuerst **Beschädigte Daten sichern** tippen und die Datei
+  aufheben. **Verwerfen** löscht sie endgültig; alle übrigen Turniere bleiben erhalten.
 - **Duplizieren** ist der schnellste Weg zum nächsten Turnier mit denselben Mannschaften.
 
 ## 12. Tipps für den Turniertag

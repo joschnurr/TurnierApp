@@ -227,6 +227,8 @@ tournament was created.
 - **Back up** on the start page downloads a tournament as a file. **Import backup…** brings it
   back, also on another phone. If the tournament already exists there, the app asks whether to
   import it as a copy.
+- If the start page reports **damaged tournament data**, tap **Back up damaged data** first and keep the file.
+  **Discard** deletes it for good; all other tournaments stay.
 - **Duplicate** is the quickest way to the next tournament with the same teams.
 
 ## 12. Tips for tournament day

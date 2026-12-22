@@ -29,7 +29,14 @@ export function zeigeUhr(wurzel, ctx, id, sid) {
   const tonHinweis = el('div', { class: 'ton-hinweis-platz' });
   const rahmen = el('div', { class: 'uhr' });
 
-  const aendere = (neu) => { t = neu; ctx.speichern(t); zeichne(); };
+  // Scheitert das Speichern (Speicher voll), geht das Spiel auf dem Bildschirm weiter – mit Meldung.
+  const aendere = (neu) => {
+    t = neu;
+    let fehler = '';
+    try { ctx.speichern(t); } catch (e) { fehler = e.message; }
+    zeichne();
+    meldung.textContent = fehler;
+  };
   const versuche = (f) => { try { meldung.textContent = ''; f(); } catch (e) { meldung.textContent = e.message; } };
   const torKnopf = (seite, delta) => el('button', { class: `tor ${delta > 0 ? 'plus' : 'minus'}`, 'data-aktion': `tor-${seite}-${delta > 0 ? 'plus' : 'minus'}`, 'aria-label': tx(`tor${seite === 'heim' ? 'Heim' : 'Gast'}${delta > 0 ? '' : 'Zurueck'}`),
     onclick: () => versuche(() => aendere(tor(t, sid, seite, delta))) }, delta > 0 ? '+' : '−');
