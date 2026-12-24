@@ -43,7 +43,7 @@ Node 22 wie in der CI. Ist Node auf dem Rechner nur in einem Container vorhanden
   Siegerbild müssen in beiden Sprachen stimmen.
 - Keine Server, Konten oder Fremdaufrufe zur Laufzeit. Klänge entstehen per Web Audio, nicht aus Dateien.
 - Ziel sind Safari ab iOS 16.4 und Chrome auf Android. Ton gibt iOS erst nach einer Berührung frei.
-- Bedienung mit einer Hand: Knöpfe mindestens 48 px, hoher Kontrast, hell und dunkel.
+- Bedienung mit einer Hand: Knöpfe mindestens 48 px (nur `button.klein` 40 px), hoher Kontrast, hell und dunkel.
 - Code, Bezeichner, Kommentare, Commits und Doku auf Deutsch mit echten Umlauten in Texten.
 - Das Repo ist öffentlich: keine privaten Daten, Beispielmannschaften erfinden.
 
