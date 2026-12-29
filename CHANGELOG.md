@@ -3,7 +3,7 @@
 Die App: https://joschnurr.github.io/TurnierApp/ – jede Version auch als Release:
 https://github.com/joschnurr/TurnierApp/releases
 
-## 1.9.0 – 29.12.2026
+## 2.0.0 – 29.12.2026
 - Weitere Runden „jeder gegen jeden“ übernehmen die Reihenfolge der Vorrunde (auch mit gewählter Startpaarung)
   statt sie neu zu losen; Heim und Gast sind wie bisher getauscht. Die Startpaarung der neuen Runde lässt sich vor
   ihrem ersten Anpfiff weiterhin ändern.
