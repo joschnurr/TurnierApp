@@ -32,8 +32,8 @@ export function jederGegenJeden(teamIds) {
 
 // Reihenfolge: keine Mannschaft zweimal direkt hintereinander (wo möglich), Gruppen im Wechsel,
 // wer am längsten Pause hatte, kommt zuerst. Erst Tiefensuche mit Schrittgrenze, sonst gierig
-// mit möglichst wenig Doppelten.
-function ordne(kandidaten) {
+// mit möglichst wenig Doppelten. `fest`: Spiele, die schon davor feststehen (zählen für die Pausen).
+function ordne(kandidaten, fest = []) {
   const n = kandidaten.length;
   const bewerte = (k, folge) => {
     const letzte = folge[folge.length - 1];
@@ -54,9 +54,9 @@ function ordne(kandidaten) {
     }
     return null;
   };
-  const ok = suche([], kandidaten);
+  const ok = suche([...fest], kandidaten);
   if (ok) return ok;
-  const folge = []; let rest = [...kandidaten];
+  const folge = [...fest]; let rest = [...kandidaten];
   while (rest.length) {
     const k = rest.reduce((best, x) => (bewerte(x, folge) < bewerte(best, folge) ? x : best));
     folge.push(k); rest = rest.filter((x) => x !== k);
@@ -101,14 +101,15 @@ export function planKosten(folge) {
   return -m.grt * 1e6 + m.strafe + m.gpdi * 3000 + m.rdi * 500 + m.abweichung * 4;
 }
 
-// Nachbessern durch Vertauschen zweier Spiele, solange es besser wird.
-function abstieg(folge) {
+// Nachbessern durch Vertauschen zweier Spiele, solange es besser wird. Die ersten `ab` Spiele
+// bleiben, wo sie sind (schon gespielt oder bewusst vorgezogen).
+function abstieg(folge, ab = 0) {
   const beste = [...folge]; let kosten = planKosten(beste);
   const n = beste.length;
-  const maxDurchgaenge = n > 60 ? 3 : 30;
+  const maxDurchgaenge = n - ab > 60 ? 3 : 30;
   for (let d = 0, besser = true; besser && d < maxDurchgaenge; d++) {
     besser = false;
-    for (let i = 0; i < n - 1; i++) {
+    for (let i = ab; i < n - 1; i++) {
       for (let j = i + 1; j < n; j++) {
         [beste[i], beste[j]] = [beste[j], beste[i]];
         const k = planKosten(beste);
@@ -128,16 +129,17 @@ function zufallszahlen(saat) {
 // Abkühlverfahren (Simulated Annealing) ab dem gefundenen Plan: zufällige Tausche, anfangs auch
 // verschlechternde, später nur noch verbessernde; danach ein letzter Abstieg. Fester Zufall, also
 // gleicher Plan bei gleicher Eingabe. Rechenaufwand begrenzt (16 Teams in einer Gruppe ≈ 1–2 s).
-function gleicheAus(folge) {
-  const n = folge.length;
-  if (n < 3) return folge;
+// Die ersten `ab` Spiele bleiben fest; sie zählen für die Pausen aber mit.
+function gleicheAus(folge, ab = 0) {
+  const n = folge.length; const m = n - ab;
+  if (n < 3 || m < 2) return folge;
   const zufall = zufallszahlen(n * 7919);
   let aktuell = [...folge]; let kosten = planKosten(aktuell);
   let beste = [...aktuell]; let besteKosten = kosten;
-  const schritte = n <= 40 ? 40000 : n <= 80 ? 15000 : 6000;
+  const schritte = m <= 40 ? 40000 : m <= 80 ? 15000 : 6000;
   for (let s = 0; s < schritte && besteKosten > 0; s++) {
     const temp = 40 * (1 - s / schritte) + 0.3;
-    const i = Math.floor(zufall() * n); let j = Math.floor(zufall() * (n - 1)); if (j >= i) j++;
+    const i = ab + Math.floor(zufall() * m); let j = ab + Math.floor(zufall() * (m - 1)); if (j >= i) j++;
     [aktuell[i], aktuell[j]] = [aktuell[j], aktuell[i]];
     const k = planKosten(aktuell);
     if (k <= kosten || zufall() < Math.exp((kosten - k) / temp)) {
@@ -145,7 +147,7 @@ function gleicheAus(folge) {
       if (k < besteKosten) { besteKosten = k; beste = [...aktuell]; }
     } else [aktuell[i], aktuell[j]] = [aktuell[j], aktuell[i]];
   }
-  return abstieg(beste).folge;
+  return abstieg(beste, ab).folge;
 }
 
 // Bestfolge für eine Gruppe „jeder gegen jeden“ (Suksompong 2016):
@@ -244,6 +246,25 @@ export function anstosszeiten(turnier) {
     zaehler.set(r.nr, i + 1);
     return [s.id, uhrzeit(minuten(r.start) * 60 + i * (r.spielzeitSek + r.pauseSek))];
   }));
+}
+
+// Ein offenes Gruppenspiel als nächstes spielen: Es rückt hinter die schon gespielten und laufenden
+// Spiele seiner Runde, die übrigen offenen Gruppenspiele dieser Runde werden dahinter wieder fair
+// geordnet (gleiche Maße wie beim Anlegen). K.-o.-Spiele und andere Runden bleiben, wo sie sind.
+export function zieheVor(spiele, spielId) {
+  const s = spiele.find((x) => x.id === spielId);
+  const plaetze = spiele.flatMap((x, i) => (x.phase === 'gruppe' && rundeDes(x) === rundeDes(s) ? [i] : []));
+  const runde = plaetze.map((i) => spiele[i]);
+  const fest = runde.filter((x) => x.status !== 'offen');
+  const rest = runde.filter((x) => x.status === 'offen' && x !== s);
+  const k = (x, nr) => ({ spiel: x, gruppe: x.gruppe, nr, teams: [x.heim.team, x.gast.team] });
+  const vorn = [...fest, s].map(k); const hinten = rest.map(k);
+  // Ausgangspunkte: bisherige Reihenfolge und neu aufgebaute; der bessere wird nachgebessert.
+  const bisher = [...vorn, ...hinten]; const aufgebaut = ordne(hinten, vorn);
+  const neu = gleicheAus(planKosten(aufgebaut) < planKosten(bisher) ? aufgebaut : bisher, vorn.length);
+  const aus = [...spiele];
+  plaetze.forEach((p, i) => { aus[p] = neu[i].spiel; });
+  return aus;
 }
 
 export function verschiebe(spiele, spielId, nachIndex) {

@@ -79,8 +79,8 @@ button at the top right opens the settings.
 
 - **Teams:** every team gets a shirt colour (16 colours plus “Multicolour”, each used only once).
   The name is optional. Without a name the team is called after its colour, for example “Blue”.
-  **+ Team** adds a team, ✕ removes it. A new tournament starts with four teams in blue, green,
-  white and red.
+  **+ Team** adds a team, ✕ removes it. A new tournament starts with four teams in orange, green,
+  blue and light blue; **+ Team** then takes multicolour, followed by the remaining colours.
 - **Preview:** below the teams you see how many matches there are, how long the tournament takes
   and roughly when it ends. The preview follows every change.
 
@@ -102,8 +102,12 @@ Each line of the schedule shows the kick-off time, the round or group, the pairi
   button reads **▶ To the clock**.
 - **✎ Result** enters a score without the clock. For finished matches the button reads
   **✎ Correct**.
+- **Play next** moves an open group match to the front: it is played right after the matches
+  already played, for example because a team has not arrived yet. The app then rearranges the
+  remaining open matches fairly again (long breaks, no back-to-back matches).
 - **↑ / ↓** move a match that has not started within its round. The kick-off times are
   recalculated.
+- Any open match can also be kicked off directly, out of order.
 - Knockout matches first show placeholders such as “1st Group A” or “Winner Semi-final 1”. The
   team names appear as soon as the results are known.
 - If a correction changes a table so that a knockout pairing already played no longer fits, the
@@ -161,6 +165,10 @@ table:
   and in the winners picture.
 - **Three or more:** tap the teams in the order decided by the penalty shoot-out or, if
   necessary, by drawing lots.
+
+Made a mistake? Below the table you then see the shoot-out or the order; **✎ Correct** or
+**✎ Change order** lets you change it afterwards. To change the shoot-out of a knockout match,
+use **✎ Correct** in the schedule.
 
 <br clear="right">
 
@@ -237,7 +245,8 @@ tournament was created.
   end time.
 - Test the sounds beforehand in the settings with ▶. On an iPhone also check the silent switch.
 - Charge the phone fully or connect a power bank, because the screen stays on.
-- If a match has to be played later, move it with ↑/↓. The kick-off times adjust.
+- If a team has not arrived yet, bring a match without it forward with **Play next**. Move
+  single matches with ↑/↓. The kick-off times adjust.
 
 ## 13. Frequently asked questions
 

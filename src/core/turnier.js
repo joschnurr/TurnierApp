@@ -1,6 +1,6 @@
 // Turnier anlegen und bearbeiten. Jede Operation liefert ein NEUES Turnier-Objekt (der alte
 // Stand bleibt unverändert) und wirft bei unzulässigen Schritten einen Error mit Meldung in der aktiven Sprache.
-import { teileGruppen, gruppenSpiele, rundenVon, rundeVonSpiel } from './spielplan.js';
+import { teileGruppen, gruppenSpiele, rundenVon, rundeVonSpiel, zieheVor } from './spielplan.js';
 
 export { rundenVon } from './spielplan.js';
 import { koSpiele, loeseAuf } from './ko.js';
@@ -177,6 +177,14 @@ export function abbrechen(turnier, spielId) {
   Object.assign(s, { status: 'offen', tore: null, siebenmeter: null, heimTeam: null, gastTeam: null });
   if (t.uhr?.spielId === spielId) t.uhr = null;
   return t;
+}
+
+// Ein offenes Gruppenspiel als nächstes spielen (z. B. weil eine Mannschaft noch fehlt); der Rest
+// der Runde wird dahinter fair neu geordnet.
+export function alsNaechstes(turnier, spielId) {
+  const s = finde(turnier, spielId);
+  if (s.phase !== 'gruppe' || s.status !== 'offen') throw new Error(text('nurOffeneVorziehen'));
+  return { ...turnier, spiele: zieheVor(turnier.spiele, spielId) };
 }
 
 export const rundeFertig = (t) => t.spiele.length > 0 && t.spiele.every((s) => s.status === 'beendet');

@@ -98,3 +98,57 @@ test('Siegerbild nennt die Entscheidung per Siebenmeter', async () => {
   t = setzeSiebenmeter(t, 'A', [id(t, 'Grün'), id(t, 'Rot')], [3, 4]);
   assert.deepEqual(siegerbildDaten(t).hinweise, ['Rot vor Grün nach Siebenmeterschießen 4:3']);
 });
+
+test('entschiedene Gleichstände werden zum Korrigieren gefunden', async () => {
+  const { entschiedeneGleichstaende } = await import('../src/core/tabelle.js');
+  const { setzeLos } = await import('../src/core/turnier.js');
+  let t = mitGleichstand(true);
+  const [gruen, rot] = [id(t, 'Grün'), id(t, 'Rot')];
+  assert.deepEqual(entschiedeneGleichstaende(t, 'A'), []);
+  t = setzeSiebenmeter(t, 'A', [gruen, rot], [2, 4]);
+  assert.deepEqual(entschiedeneGleichstaende(t, 'A').map((g) => [...g].sort()), [[gruen, rot].sort()]);
+  let d = mitGleichstand(false);
+  const drei = tabelle(d, 'A').offen[0];
+  d = setzeLos(d, 'A', [drei[2], drei[0]]); // nur teilweise entschieden → noch offen
+  assert.deepEqual(entschiedeneGleichstaende(d, 'A'), []);
+  d = setzeLos(d, 'A', [drei[2], drei[0], drei[1]]);
+  assert.deepEqual(entschiedeneGleichstaende(d, 'A').map((g) => [...g].sort()), [[...drei].sort()]);
+});
+
+test('Oberfläche: eingetragenes Siebenmeterschießen lässt sich korrigieren', () => {
+  let t = mitGleichstand(true);
+  const [gruen, rot] = [id(t, 'Grün'), id(t, 'Rot')];
+  t = setzeSiebenmeter(t, 'A', [gruen, rot], [5, 4]);
+  const s = neueSeite();
+  speichere(s.storage, t);
+  s.app.navigiere(`#/t/${t.id}/tabellen`);
+  assert.match(s.$('[data-gruppe="A"]').textContent, /Grün – Rot: Siebenmeterschießen 5:4/);
+  s.klick('[data-aktion="siebenmeter-korrigieren"]');
+  const [a, b] = s.$$('.siebenmeter-eingabe input');
+  assert.deepEqual([a.value, b.value], ['5', '4']);
+  s.tippe(a, '3'); s.tippe(b, '4');
+  s.klick('[data-aktion="siebenmeter-speichern"]');
+  const g = ladeAlle(s.storage)[0];
+  assert.deepEqual(g.entscheidungen, [{ gruppe: 'A', teams: [gruen, rot], tore: [3, 4] }]);
+  const reihe = s.$$('[data-gruppe="A"] tbody tr td:nth-child(2)').map((e) => e.textContent);
+  assert.deepEqual(reihe.slice(2), ['Rot', 'Grün']);
+  assert.match(s.$('[data-gruppe="A"]').textContent, /Grün – Rot: Siebenmeterschießen 3:4/);
+});
+
+test('Oberfläche: angetippte Reihenfolge bei drei Gleichen lässt sich ändern', () => {
+  const t = mitGleichstand(false);
+  const s = neueSeite();
+  speichere(s.storage, t);
+  s.app.navigiere(`#/t/${t.id}/tabellen`);
+  const tippe = (folge) => { for (const n of folge) s.klick(s.$$('[data-los-team]').find((b) => b.textContent === n)); };
+  s.klick('[data-aktion="los"]');
+  tippe(['Weiß', 'Grün', 'Rot']);
+  const reihe = () => s.$$('[data-gruppe="A"] tbody tr td:nth-child(2)').map((e) => e.textContent).slice(1);
+  assert.deepEqual(reihe(), ['Weiß', 'Grün', 'Rot']);
+  assert.match(s.$('[data-gruppe="A"]').textContent, /Weiß → Grün → Rot/);
+  s.klick('[data-aktion="los-aendern"]');
+  assert.equal(s.$$('[data-los-team]').length, 3);
+  tippe(['Rot', 'Weiß', 'Grün']);
+  assert.deepEqual(reihe(), ['Rot', 'Weiß', 'Grün']);
+  assert.deepEqual(ladeAlle(s.storage)[0].los.A.slice(0, 3), [id(t, 'Rot'), id(t, 'Weiß'), id(t, 'Grün')]);
+});

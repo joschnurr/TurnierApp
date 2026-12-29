@@ -3,6 +3,14 @@
 Die App: https://joschnurr.github.io/TurnierApp/ – jede Version auch als Release:
 https://github.com/joschnurr/TurnierApp/releases
 
+## 1.7.0 – 29.12.2026
+- Neu: **Als Nächstes** im Spielplan zieht ein offenes Gruppenspiel nach vorn (z. B. wenn eine Mannschaft noch
+  fehlt); die übrigen offenen Spiele der Runde ordnet die App dahinter wieder fair.
+- Neu: Ein eingetragenes Entscheidungs-Siebenmeterschießen und die angetippte Reihenfolge bei drei oder mehr
+  Gleichen lassen sich in den Tabellen nachträglich korrigieren.
+- Vorgabe beim Anlegen: vier Mannschaften in Orange, Grün, Blau und Hellblau (feste Reihenfolge);
+  „+ Mannschaft“ nimmt danach Bunt, dann die übrigen Farben.
+
 ## 1.6.1 – 22.12.2026
 - Behoben: Ein beschädigter Eintrag im Browserspeicher konnte dazu führen, dass beim nächsten Speichern **alle** Turniere
   verschwanden. Jetzt bleiben die übrigen sichtbar, und beschädigte Daten werden nie überschrieben.
