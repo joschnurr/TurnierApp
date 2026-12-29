@@ -1,9 +1,9 @@
 // Turnieransicht mit drei Reitern: Spielplan, Tabellen, Ergebnis.
 import { t as tx } from '../core/sprache.js';
 import { anstosszeiten, verschiebe, rundenVon, rundeDes, uhrzeit } from '../core/spielplan.js';
-import { tabelle, gruppeFertig } from '../core/tabelle.js';
+import { tabelle, gruppeFertig, entschiedeneGleichstaende } from '../core/tabelle.js';
 import { konflikt, endplatzierung } from '../core/ko.js';
-import { setzeErgebnis, setzeLos, neueRunde, rundeFertig, setzeSiebenmeter } from '../core/turnier.js';
+import { setzeErgebnis, setzeLos, neueRunde, rundeFertig, setzeSiebenmeter, alsNaechstes } from '../core/turnier.js';
 import { datumDeutsch, mmss, sekAus } from './dom.js';
 import { restMs, formatiere } from '../core/uhr.js';
 import { spielTitel, teamName, seitenName, ergebnisText, teamHex, seitenTeam } from '../core/texte.js';
@@ -19,7 +19,7 @@ export function zeigePlan(wurzel, ctx, id, reiter = 'plan') {
   let t = ctx.laden(id);
   if (!t) { ctx.navigiere('#/'); return; }
   let offenesSpiel = null; // Spiel-ID mit offener Ergebnis-Eingabe
-  let losGruppe = null; let losFolge = [];
+  let losAuswahl = null; let losFolge = []; // { gruppe, teams } beim Antippen der Reihenfolge
   let siebenmeterOffen = null; // „Gruppe|a|b“ mit offener Eingabe
   let rundeFormular = false;
   const inhalt = el('section', { class: 'inhalt' });
@@ -88,11 +88,13 @@ export function zeigePlan(wurzel, ctx, id, reiter = 'plan') {
   function planAnsicht() {
     const zeiten = anstosszeiten(t);
     const runden = rundenVon(t);
+    // je Runde das erste offene Gruppenspiel – es braucht kein „Als Nächstes“
+    const erstesOffenes = new Set(runden.map((r) => t.spiele.find((s) => s.phase === 'gruppe' && s.status === 'offen' && rundeDes(s) === r.nr)?.id));
     const liste = el('ol', { class: 'spielplan' }, t.spiele.flatMap((s, i) => {
       const kopf = runden.length > 1 && (i === 0 || rundeDes(t.spiele[i - 1]) !== rundeDes(s))
         ? [el('li', { class: 'runde-kopf' }, tx('rundeMitZeit', rundeDes(s), mmss(runden[rundeDes(s) - 1].spielzeitSek)))] : [];
       const gleicheRunde = (j) => t.spiele[j] && rundeDes(t.spiele[j]) === rundeDes(s);
-      return [...kopf, spielZeile(s, i, zeiten, gleicheRunde)];
+      return [...kopf, spielZeile(s, i, zeiten, gleicheRunde, !erstesOffenes.has(s.id))];
     }));
     return el('div', {}, gleichstandHinweis(), liste, t.modus === 'liga' && rundeFertig(t) ? rundeAnlegen() : null);
   }
@@ -100,7 +102,7 @@ export function zeigePlan(wurzel, ctx, id, reiter = 'plan') {
   const trikot = (id) => (id ? trikotEl(ctx.doc, teamHex(t, id)) : null);
   const mitTrikot = (s, seite) => trikot(seitenTeam(t, s, seite));
 
-  function spielZeile(s, i, zeiten, gleicheRunde) {
+  function spielZeile(s, i, zeiten, gleicheRunde, vorziehbar) {
     const k = konflikt(t, s);
     const verschiebbar = s.status === 'offen';
     return el('li', { class: `spiel ${s.status}${k ? ' konflikt' : ''}${t.uhr?.spielId === s.id ? ' aktuell' : ''}`, 'data-spiel': s.id },
@@ -116,6 +118,7 @@ export function zeigePlan(wurzel, ctx, id, reiter = 'plan') {
           if (s.status === 'laeuft' && !ctx.fenster.confirm(tx('laeuftNochEintragen'))) return;
           offenesSpiel = s.id; zeichne();
         } }, s.status === 'beendet' ? tx('korrigieren') : tx('ergebnis')),
+        verschiebbar && vorziehbar && s.phase === 'gruppe' ? el('button', { class: 'klein', 'data-aktion': 'vor', onclick: () => versuche(() => aendere(alsNaechstes(t, s.id))) }, tx('alsNaechstes')) : null,
         verschiebbar ? el('button', { class: 'klein', 'data-aktion': 'hoch', 'aria-label': tx('frueher'), disabled: !gleicheRunde(i - 1), onclick: () => aendere({ ...t, spiele: verschiebe(t.spiele, s.id, i - 1) }) }, '↑') : null,
         verschiebbar ? el('button', { class: 'klein', 'data-aktion': 'runter', 'aria-label': tx('spaeter'), disabled: !gleicheRunde(i + 1), onclick: () => aendere({ ...t, spiele: verschiebe(t.spiele, s.id, i + 1) }) }, '↓') : null));
   }
@@ -134,7 +137,7 @@ export function zeigePlan(wurzel, ctx, id, reiter = 'plan') {
   function tabellenBlock(g, titel, attrs, mitLos, runde) {
     const tab = tabelle(t, g, { runde });
     const fertig = gruppeFertig(t, g, { runde });
-    const losTeams = mitLos ? tab.offen.flat() : [];
+    const entschieden = mitLos && fertig ? entschiedeneGleichstaende(t, g, { runde }) : [];
     return el('div', { class: 'gruppe', 'data-gruppe': mitLos ? g : null, ...attrs },
       el('h2', {}, titel, fertig ? '' : el('small', {}, tx('laeuftNoch'))),
       el('table', { class: 'tabelle' },
@@ -144,31 +147,57 @@ export function zeigePlan(wurzel, ctx, id, reiter = 'plan') {
           [z.sp, z.s, z.u, z.n, `${z.tore}:${z.gegen}`, z.diff > 0 ? `+${z.diff}` : z.diff, z.punkte].map((x) => el('td', {}, String(x))))))),
       // Gleichstand nach allen Regeln: zwei Mannschaften → Entscheidungs-Siebenmeterschießen mit
       // Ergebnis; drei oder mehr → Reihenfolge antippen (nach Siebenmeterschießen oder Los).
-      fertig ? tab.offen.map((gleich) => (gleich.length === 2 ? siebenmeterBlock(g, gleich) : losGruppe !== g
-        ? el('button', { class: 'gross', 'data-aktion': 'los', onclick: () => { losGruppe = g; losFolge = []; zeichne(); } },
-          tx('gleichstandReihenfolge', gleich.map((x) => teamName(t, x)).join(', ')))
-        : null)) : null,
-      losGruppe === g ? el('div', { class: 'los' },
-        el('p', {}, tx('reihenfolgeAntippen')),
-        el('div', { class: 'knopfreihe' }, losTeams.filter((x) => !losFolge.includes(x)).map((x) => el('button', { 'data-los-team': x, onclick: () => {
-          losFolge.push(x);
-          if (losFolge.length === losTeams.length) {
-            const rest = (t.los[g] ?? []).filter((y) => !losTeams.includes(y));
-            losGruppe = null;
-            aendere(setzeLos(t, g, [...losFolge, ...rest]));
-          } else zeichne();
-        } }, teamName(t, x)))),
-        losFolge.length ? el('p', {}, tx('bisher', losFolge.map((x) => teamName(t, x)).join(' → '))) : null) : null);
+      mitLos && fertig ? tab.offen.map((gleich) => (gleich.length === 2 ? siebenmeterBlock(g, gleich)
+        : istLosAuswahl(g, gleich) ? null
+          : el('button', { class: 'gross', 'data-aktion': 'los', onclick: () => { losAuswahl = { gruppe: g, teams: gleich }; losFolge = []; zeichne(); } },
+            tx('gleichstandReihenfolge', gleich.map((x) => teamName(t, x)).join(', '))))) : null,
+      // Schon entschiedene Gleichstände lassen sich nachträglich korrigieren.
+      entschieden.map((gleich) => {
+        const e = gleich.length === 2 && (t.entscheidungen ?? []).find((x) => x.gruppe === g && gleich.every((y) => x.teams.includes(y)));
+        if (e) return siebenmeterBlock(g, e.teams, e.tore);
+        if (istLosAuswahl(g, gleich)) return null;
+        return el('div', { class: 'entscheidung' },
+          el('p', {}, tx('losReihenfolge', gleich.map((x) => teamName(t, x)).join(' → '))),
+          el('button', { 'data-aktion': 'los-aendern', onclick: () => { losAuswahl = { gruppe: g, teams: gleich }; losFolge = []; zeichne(); } }, tx('reihenfolgeAendern')));
+      }),
+      losAuswahl?.gruppe === g ? losBlock(g) : null);
   }
 
-  function siebenmeterBlock(g, [a, b]) {
+  const istLosAuswahl = (g, teams) => losAuswahl?.gruppe === g && teams.every((x) => losAuswahl.teams.includes(x));
+
+  // Mannschaften eines Gleichstands in der Reihenfolge antippen, die Siebenmeterschießen oder Los ergeben haben.
+  function losBlock(g) {
+    const losTeams = losAuswahl.teams;
+    return el('div', { class: 'los' },
+      el('p', {}, tx('reihenfolgeAntippen')),
+      el('div', { class: 'knopfreihe' }, losTeams.filter((x) => !losFolge.includes(x)).map((x) => el('button', { 'data-los-team': x, onclick: () => {
+        losFolge.push(x);
+        if (losFolge.length === losTeams.length) {
+          const rest = (t.los[g] ?? []).filter((y) => !losTeams.includes(y));
+          losAuswahl = null;
+          aendere(setzeLos(t, g, [...losFolge, ...rest]));
+        } else zeichne();
+      } }, teamName(t, x)))),
+      el('div', { class: 'knopfreihe' },
+        el('button', { onclick: () => { losAuswahl = null; losFolge = []; zeichne(); } }, tx('abbrechen'))),
+      losFolge.length ? el('p', {}, tx('bisher', losFolge.map((x) => teamName(t, x)).join(' → '))) : null);
+  }
+
+  // Entscheidungs-Siebenmeterschießen zweier Mannschaften; mit `tore` ist es schon eingetragen
+  // und lässt sich korrigieren.
+  function siebenmeterBlock(g, [a, b], tore = null) {
     const schluessel = `${g}|${a}|${b}`;
     if (siebenmeterOffen !== schluessel) {
+      if (tore) {
+        return el('div', { class: 'entscheidung' },
+          el('p', {}, tx('entscheidung', teamName(t, a), teamName(t, b), tore[0], tore[1])),
+          el('button', { 'data-aktion': 'siebenmeter-korrigieren', onclick: () => { siebenmeterOffen = schluessel; zeichne(); } }, tx('korrigieren')));
+      }
       return el('button', { class: 'gross primaer', 'data-aktion': 'siebenmeter', onclick: () => { siebenmeterOffen = schluessel; zeichne(); } },
         tx('gleichstandZwei', teamName(t, a), teamName(t, b)));
     }
-    const zahl = (id) => el('input', { type: 'number', min: '0', inputmode: 'numeric', value: '0', 'aria-label': tx('siebenmeterVon', teamName(t, id)) });
-    const ea = zahl(a); const eb = zahl(b);
+    const zahl = (id, wert) => el('input', { type: 'number', min: '0', inputmode: 'numeric', value: String(wert ?? 0), 'aria-label': tx('siebenmeterVon', teamName(t, id)) });
+    const ea = zahl(a, tore?.[0]); const eb = zahl(b, tore?.[1]);
     return el('div', { class: 'siebenmeter-eingabe' },
       el('p', {}, tx('entscheidungTreffer')),
       el('div', { class: 'tore' }, el('label', {}, trikot(a), teamName(t, a)), ea, el('span', {}, ':'), eb, el('label', {}, trikot(b), teamName(t, b))),

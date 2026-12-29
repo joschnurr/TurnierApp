@@ -29,18 +29,15 @@ const achtMitGruppen = (s) => {
   s.tippe('#f-modus', 'gruppen-ko');
 };
 
-test('Vorgaben: 4 Mannschaften Blau, Grün, Weiß, Rot in zufälliger Reihenfolge, jeder gegen jeden', () => {
-  const reihen = new Set();
-  for (let i = 0; i < 12; i++) {
-    const s = neueSeite();
-    s.app.navigiere('#/neu');
-    const farben = s.$$('.team-farbe').map((e) => e.value);
-    assert.deepEqual([...farben].sort(), ['blau', 'gruen', 'rot', 'weiss']);
-    assert.deepEqual(s.$$('.team-name').map((e) => e.value), ['', '', '', '']); // Name optional
-    assert.equal(s.$('#f-modus').value, 'liga');
-    reihen.add(farben.join());
-  }
-  assert.ok(reihen.size > 1, 'Reihenfolge ist zufällig');
+test('Vorgaben: 4 Mannschaften Orange, Grün, Blau, Hellblau, jeder gegen jeden; dann Bunt usw.', () => {
+  const s = neueSeite();
+  s.app.navigiere('#/neu');
+  const farben = () => s.$$('.team-farbe').map((e) => e.value);
+  assert.deepEqual(farben(), ['orange', 'gruen', 'blau', 'hellblau']);
+  assert.deepEqual(s.$$('.team-name').map((e) => e.value), ['', '', '', '']); // Name optional
+  assert.equal(s.$('#f-modus').value, 'liga');
+  s.klick('[data-aktion="team-plus"]'); s.klick('[data-aktion="team-plus"]'); s.klick('[data-aktion="team-plus"]');
+  assert.deepEqual(farben().slice(4), ['bunt', 'weiss', 'rot']);
 });
 
 test('Vorgaben speichern → Liga mit 6 Spielen', () => {

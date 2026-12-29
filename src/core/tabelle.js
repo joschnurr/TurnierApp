@@ -63,3 +63,13 @@ export function gruppeFertig(turnier, gruppe, { runde } = {}) {
   const spiele = turnier.spiele.filter((s) => imFilter(s, gruppe, runde));
   return spiele.length > 0 && spiele.every((s) => s.status === 'beendet');
 }
+
+// Gleichstände, die Siebenmeterschießen bzw. Los schon vollständig entschieden haben – damit der
+// Bediener sie nachträglich korrigieren kann. Je Gleichstand die Mannschaften in Tabellenfolge.
+export function entschiedeneGleichstaende(turnier, gruppe, { runde } = {}) {
+  const ohneLos = tabelle({ ...turnier, los: { ...turnier.los, [gruppe]: [] } }, gruppe, { runde }).offen;
+  const jetzt = tabelle(turnier, gruppe, { runde });
+  const offen = jetzt.offen.flat();
+  const platz = new Map(jetzt.zeilen.map((z) => [z.teamId, z.rang]));
+  return ohneLos.filter((g) => !g.some((x) => offen.includes(x))).map((g) => [...g].sort((a, b) => platz.get(a) - platz.get(b)));
+}

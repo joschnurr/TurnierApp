@@ -7,10 +7,12 @@ import { platzierungsText } from '../core/ko.js';
 import { FARBEN, farbeVon, farbName, farbeAusName } from '../core/farben.js';
 import { trikotEl } from './trikot.js';
 
-const VORGABE = ['blau', 'gruen', 'weiss', 'rot'];
+// Vorgabe für ein neues Turnier: vier Mannschaften Orange, Grün, Blau, Hellblau in dieser
+// Reihenfolge, jeder gegen jeden. „+ Mannschaft“ nimmt danach Bunt, dann die übrigen Farben der Liste.
+const VORGABE = ['orange', 'gruen', 'blau', 'hellblau'];
+const FARBFOLGE = [...VORGABE, 'bunt', ...FARBEN.map((f) => f.id).filter((x) => x !== 'bunt' && !VORGABE.includes(x))];
 
-// Vorgabe für ein neues Turnier: vier Mannschaften Blau, Grün, Weiß, Rot in zufälliger Reihenfolge,
-// jeder gegen jeden.
+// Fisher-Yates für die sichtbare Gruppenauslosung.
 function mische(liste, zufall) {
   const l = [...liste];
   for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(zufall() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
@@ -29,7 +31,7 @@ export function zeigeEinrichten(wurzel, ctx, id) {
       const farbe = v.teamFarben?.[i] ?? null;
       return { name: farbe && farbeAusName(n)?.id === farbe ? '' : n, farbe, gruppe: Object.entries(v.gruppenVonHand).find(([, l]) => l.includes(n))?.[0] ?? 'A' };
     }), vonHand: v.modus !== 'liga' }
-    : { teams: mische(VORGABE, ctx.fenster.Math?.random ?? Math.random).map((farbe, i) => ({ name: '', farbe, gruppe: i % 2 ? 'B' : 'A' })), vonHand: false };
+    : { teams: VORGABE.map((farbe, i) => ({ name: '', farbe, gruppe: i % 2 ? 'B' : 'A' })), vonHand: false };
   const anzeige = (t) => t.name.trim() || farbName(farbeVon(t.farbe)) || '';
 
   const feld = (label, eingabe) => el('label', { class: 'feld' }, el('span', {}, label), eingabe);
@@ -52,7 +54,7 @@ export function zeigeEinrichten(wurzel, ctx, id) {
   const MAX_TEAMS = 16;
   const plusKnopf = el('button', { 'data-aktion': 'team-plus', onclick: () => {
     if (zustand.teams.length >= MAX_TEAMS) return;
-    zustand.teams.push({ name: '', farbe: FARBEN.find((f) => !zustand.teams.some((t) => t.farbe === f.id))?.id ?? null, gruppe: 'A' });
+    zustand.teams.push({ name: '', farbe: FARBFOLGE.find((f) => !zustand.teams.some((t) => t.farbe === f)) ?? null, gruppe: 'A' });
     zeichneTeams();
   } }, tx('mannschaftPlus'));
   const plusPlatz = el('div', {});

@@ -78,7 +78,7 @@ Datei wieder ein. Oben rechts öffnet ⚙️ die Einstellungen.
 - **Mannschaften:** Jede Mannschaft bekommt eine Trikotfarbe (16 Farben plus „Bunt“, jede nur
   einmal). Der Name ist freiwillig. Ohne Namen heißt die Mannschaft wie ihre Farbe, zum Beispiel
   „Blau“. **+ Mannschaft** fügt eine hinzu, ✕ entfernt sie. Neu angelegt sind vier Mannschaften in
-  Blau, Grün, Weiß und Rot.
+  Orange, Grün, Blau und Hellblau; **+ Mannschaft** nimmt danach Bunt und dann die übrigen Farben.
 - **Vorschau:** Unter den Mannschaften steht, wie viele Spiele es gibt, wie lange das Turnier
   dauert und wann es ungefähr endet. Die Vorschau folgt jeder Änderung.
 
@@ -100,8 +100,12 @@ Jede Zeile im Spielplan zeigt Anstoßzeit, Runde bzw. Gruppe, Paarung und Ergebn
 - **▶ Anpfiff** öffnet die Spieluhr für dieses Spiel. Läuft es schon, heißt der Knopf **▶ Zur Uhr**.
 - **✎ Ergebnis** trägt ein Ergebnis ohne Uhr ein. Bei beendeten Spielen heißt der Knopf
   **✎ Korrigieren**.
+- **Als Nächstes** zieht ein offenes Gruppenspiel nach vorn: Es kommt direkt nach den schon
+  gespielten Spielen dran, zum Beispiel weil eine Mannschaft noch fehlt. Die übrigen offenen
+  Spiele ordnet die App dahinter wieder fair (möglichst lange Pausen, keine Doppelspiele).
 - **↑ / ↓** verschieben ein noch offenes Spiel innerhalb seiner Runde. Die Anstoßzeiten rechnen
   sich neu.
+- Jedes offene Spiel lässt sich auch außer der Reihe direkt anpfeifen.
 - K.-o.-Spiele zeigen zunächst Platzhalter wie „1. Gruppe A“ oder „Sieger Halbfinale 1“. Die Namen
   erscheinen, sobald die Ergebnisse feststehen.
 - Ändert eine Korrektur die Tabelle so, dass eine schon gespielte K.-o.-Paarung nicht mehr
@@ -158,6 +162,10 @@ Tabelle:
   erscheint auch im PDF und im Siegerbild.
 - **Drei oder mehr:** Tippe die Mannschaften in der Reihenfolge an, die das Siebenmeterschießen
   oder notfalls das Los ergeben hat.
+
+Vertippt? Unter der Tabelle steht danach das Siebenmeterschießen bzw. die Reihenfolge, mit
+**✎ Korrigieren** bzw. **✎ Reihenfolge ändern** lässt es sich nachträglich ändern. Das
+Siebenmeterschießen eines K.-o.-Spiels änderst du im Spielplan mit **✎ Korrigieren**.
 
 <br clear="right">
 
@@ -234,7 +242,8 @@ eingestellt war.
 - Lege das Turnier am Vortag an und prüfe die Vorschau mit Spielzahl und Ende.
 - Teste die Töne vorher in den Einstellungen mit ▶, beim iPhone auch mit dem Stummschalter.
 - Lade das Handy voll oder schließe eine Powerbank an, denn der Bildschirm bleibt an.
-- Kommt ein Spiel später dran, verschiebe es mit ↑/↓. Die Anstoßzeiten passen sich an.
+- Fehlt eine Mannschaft noch, zieh ein Spiel ohne sie mit **Als Nächstes** vor. Einzelne Spiele
+  verschiebst du mit ↑/↓. Die Anstoßzeiten passen sich an.
 
 ## 13. Häufige Fragen
 
