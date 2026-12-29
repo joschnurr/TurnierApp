@@ -191,8 +191,10 @@ placeholders that are still open in italics. Tap a match to jump to it in the sc
 ## 8. More rounds and overall standings
 
 In *Round robin*, **+ Next round** appears after the last match. A new round gets its own match
-length, break and kick-off. The suggested kick-off is right after the last match. The order is
-drawn again, and home and away are swapped compared with the previous round.
+length, break and kick-off. The suggested kick-off is right after the last match. The new round
+plays the pairings in the same order as the previous round, including an opening match chosen
+there; home and away are swapped. You can pick a different opening match at the top of the
+schedule before the round's first kick-off.
 
 With several rounds the Tables tab first shows the **Overall standings** for all rounds, then one
 table per round. The final standings follow the overall standings.

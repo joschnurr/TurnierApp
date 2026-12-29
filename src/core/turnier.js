@@ -213,9 +213,10 @@ export function setzeStartpaarung(turnier, heim, gast) {
 
 export const rundeFertig = (t) => t.spiele.length > 0 && t.spiele.every((s) => s.status === 'beendet');
 
-// Weitere Runde „jeder gegen jeden“ (nur in diesem Modus): gleiche Mannschaften, neu gemischte
-// Reihenfolge, Heim und Gast gegenüber der Vorrunde getauscht, eigene Spielzeit/Pause/Startzeit.
-export function neueRunde(turnier, { spielzeitSek, pauseSek, start }, zufall = Math.random) {
+// Weitere Runde „jeder gegen jeden“ (nur in diesem Modus): gleiche Mannschaften in derselben
+// Reihenfolge wie die Vorrunde (samt gewählter Startpaarung), Heim und Gast getauscht, eigene
+// Spielzeit/Pause/Startzeit. Die Startpaarung der neuen Runde lässt sich danach noch ändern.
+export function neueRunde(turnier, { spielzeitSek, pauseSek, start }) {
   if (turnier.modus !== 'liga') throw new Error(text('rundenNurLiga'));
   if (!rundeFertig(turnier)) throw new Error(text('nichtAlleBeendet'));
   if (!(spielzeitSek > 0)) throw new Error(text('spielzeitPositiv'));
@@ -224,12 +225,11 @@ export function neueRunde(turnier, { spielzeitSek, pauseSek, start }, zufall = M
   const runden = rundenVon(turnier);
   const nr = runden.length + 1;
   const vorrunde = turnier.spiele.filter((s) => s.phase === 'gruppe' && (s.runde ?? 1) === nr - 1);
-  const paar = (a, b) => [a, b].sort().join('|');
-  const heimVorher = new Map(vorrunde.map((s) => [paar(s.heim.team, s.gast.team), s.heim.team]));
-  const neu = gruppenSpiele({ A: teileGruppen(turnier.gruppen.A, 1, zufall).A }).map((s) => {
-    const getauscht = heimVorher.get(paar(s.heim.team, s.gast.team)) === s.heim.team;
-    return { ...s, id: `r${nr}-${s.id}`, runde: nr, ...(getauscht ? { heim: s.gast, gast: s.heim } : {}) };
-  });
+  const neu = vorrunde.map((s) => ({
+    id: `r${nr}-${s.id.replace(/^r\d+-/, '')}`, phase: 'gruppe', gruppe: s.gruppe, platz: s.platz ?? 1, runde: nr,
+    heim: { team: s.gast.team }, gast: { team: s.heim.team }, heimTeam: null, gastTeam: null,
+    tore: null, siebenmeter: null, status: 'offen',
+  }));
   return { ...structuredClone(turnier), runden: [...runden, { nr, spielzeitSek, pauseSek, start }], spiele: [...structuredClone(turnier.spiele), ...neu] };
 }
 
