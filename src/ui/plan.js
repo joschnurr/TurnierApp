@@ -3,7 +3,7 @@ import { t as tx } from '../core/sprache.js';
 import { anstosszeiten, verschiebe, rundenVon, rundeDes, uhrzeit } from '../core/spielplan.js';
 import { tabelle, gruppeFertig, entschiedeneGleichstaende } from '../core/tabelle.js';
 import { konflikt, endplatzierung } from '../core/ko.js';
-import { setzeErgebnis, setzeLos, neueRunde, rundeFertig, setzeSiebenmeter, alsNaechstes } from '../core/turnier.js';
+import { setzeErgebnis, setzeLos, neueRunde, rundeFertig, setzeSiebenmeter, alsNaechstes, offeneRunde, setzeStartpaarung } from '../core/turnier.js';
 import { datumDeutsch, mmss, sekAus } from './dom.js';
 import { restMs, formatiere } from '../core/uhr.js';
 import { spielTitel, teamName, seitenName, ergebnisText, teamHex, seitenTeam } from '../core/texte.js';
@@ -96,7 +96,32 @@ export function zeigePlan(wurzel, ctx, id, reiter = 'plan') {
       const gleicheRunde = (j) => t.spiele[j] && rundeDes(t.spiele[j]) === rundeDes(s);
       return [...kopf, spielZeile(s, i, zeiten, gleicheRunde, !erstesOffenes.has(s.id))];
     }));
-    return el('div', {}, gleichstandHinweis(), liste, t.modus === 'liga' && rundeFertig(t) ? rundeAnlegen() : null);
+    return el('div', {}, gleichstandHinweis(), startpaarungWahl(), liste, t.modus === 'liga' && rundeFertig(t) ? rundeAnlegen() : null);
+  }
+
+  // Startpaarung wählen, solange in der Runde nichts angepfiffen ist. Vorbelegt mit dem ersten Spiel;
+  // als Gast stehen nur Mannschaften derselben Gruppe zur Wahl.
+  function startpaarungWahl() {
+    const nr = offeneRunde(t);
+    if (nr === null) return null;
+    const erstes = t.spiele.find((s) => s.phase === 'gruppe' && rundeDes(s) === nr);
+    const gruppeVon = (id) => Object.keys(t.gruppen).find((g) => t.gruppen[g].includes(id));
+    const auswahl = (label, ids, wert) => el('select', { 'aria-label': label },
+      ids.map((id) => el('option', { value: id, selected: id === wert }, teamName(t, id))));
+    const heim = auswahl(tx('startHeim'), t.teams.map((x) => x.id).filter(gruppeVon), erstes.heim.team);
+    const gastPlatz = el('span', {});
+    let gast;
+    const gastNeu = (wert) => {
+      const ids = t.gruppen[gruppeVon(heim.value)].filter((id) => id !== heim.value);
+      gast = auswahl(tx('startGast'), ids, ids.includes(wert) ? wert : ids[0]);
+      gastPlatz.replaceChildren(gast);
+    };
+    gastNeu(erstes.gast.team);
+    heim.addEventListener('change', () => gastNeu(gast.value));
+    return el('div', { class: 'startpaarung' },
+      el('span', { class: 'titel' }, tx('startpaarung')),
+      el('div', { class: 'wahl' }, heim, el('span', {}, tx('gegen')), gastPlatz),
+      el('button', { 'data-aktion': 'startpaarung', onclick: () => versuche(() => aendere(setzeStartpaarung(t, heim.value, gast.value))) }, tx('uebernehmen')));
   }
 
   const trikot = (id) => (id ? trikotEl(ctx.doc, teamHex(t, id)) : null);
