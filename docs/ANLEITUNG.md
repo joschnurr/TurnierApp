@@ -190,7 +190,9 @@ diesem Spiel.
 
 Im Modus *Jeder gegen jeden* erscheint nach dem letzten Spiel **+ Nächste Runde**. Eine neue
 Runde bekommt eine eigene Spielzeit, eine eigene Pause und einen eigenen Anstoß. Vorgeschlagen
-ist der Anstoß direkt nach dem letzten Spiel. Die Reihenfolge wird neu gelost, Heim und Gast sind gegenüber der Vorrunde getauscht.
+ist der Anstoß direkt nach dem letzten Spiel. Die neue Runde spielt die Paarungen in derselben Reihenfolge wie die Vorrunde,
+auch mit einer dort gewählten Startpaarung; Heim und Gast sind getauscht. Eine andere Startpaarung
+kannst du vor dem ersten Anpfiff der Runde wieder oben im Spielplan wählen.
 
 Bei mehreren Runden zeigt der Reiter Tabellen zuerst die **Tageswertung** über alle Runden, dann
 je Runde eine eigene Tabelle. Die Endplatzierung richtet sich nach der Tageswertung.

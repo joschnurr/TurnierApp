@@ -79,7 +79,7 @@ export function zeigePlan(wurzel, ctx, id, reiter = 'plan') {
         el('button', { class: 'primaer', 'data-aktion': 'runde-anlegen', onclick: () => versuche(() => {
           const sz = sekAus(spielzeit.value); const ps = sekAus(pause.value);
           if (Number.isNaN(sz) || Number.isNaN(ps)) throw new Error(tx('spielzeitPauseFormat'));
-          const neu = neueRunde(t, { spielzeitSek: sz, pauseSek: ps, start: start.value }, ctx.fenster.Math?.random ?? Math.random);
+          const neu = neueRunde(t, { spielzeitSek: sz, pauseSek: ps, start: start.value });
           rundeFormular = false;
           aendere(neu);
         }) }, tx('rundeAnlegen'))));

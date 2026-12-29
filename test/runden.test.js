@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { neuesTurnier, setzeErgebnis, neueRunde, rundenVon, rundeFertig, anpfiff } from '../src/core/turnier.js';
+import { neuesTurnier, setzeErgebnis, neueRunde, rundenVon, rundeFertig, anpfiff, setzeStartpaarung } from '../src/core/turnier.js';
 import { anstosszeiten } from '../src/core/spielplan.js';
 import { tabelle } from '../src/core/tabelle.js';
 import { endplatzierung } from '../src/core/ko.js';
@@ -48,6 +48,21 @@ test('neue Runde: 6 Spiele, eigene Spielzeit, Heim/Gast getauscht, eindeutige ID
   assert.equal(z.get(r2[0].id), '11:00');
   assert.equal(z.get(r2[1].id), '11:06');
   assert.equal(z.get(r1[1].id), '10:09');
+});
+
+test('neue Runde übernimmt die Reihenfolge der Vorrunde samt Startpaarung, Heim/Gast getauscht', () => {
+  let t = liga();
+  const id = (n) => t.teams.find((x) => x.name === n).id;
+  t = setzeStartpaarung(t, id('Rot'), id('Grün'));
+  t = alleSpielen(t, 1);
+  t = neueRunde(t, { spielzeitSek: 300, pauseSek: 60, start: '11:00' });
+  const paare = (r) => t.spiele.filter((x) => (x.runde ?? 1) === r).map((x) => [x.heim.team, x.gast.team]);
+  assert.deepEqual(paare(2), paare(1).map(([h, g]) => [g, h]));
+  assert.deepEqual(paare(2)[0], [id('Grün'), id('Rot')]);
+  t = neueRunde(alleSpielen(t, 2), { spielzeitSek: 300, pauseSek: 60, start: '12:00' });
+  assert.deepEqual(paare(3), paare(1));
+  assert.equal(new Set(t.spiele.map((x) => x.id)).size, 18);
+  assert.ok(t.spiele.filter((x) => x.runde === 3).every((x) => /^r3-g\d+$/.test(x.id)));
 });
 
 test('Uhr der Runde 2 nutzt deren Spielzeit', () => {
