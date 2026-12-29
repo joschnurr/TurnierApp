@@ -248,23 +248,75 @@ export function anstosszeiten(turnier) {
   }));
 }
 
-// Ein offenes Gruppenspiel als nächstes spielen: Es rückt hinter die schon gespielten und laufenden
-// Spiele seiner Runde, die übrigen offenen Gruppenspiele dieser Runde werden dahinter wieder fair
-// geordnet (gleiche Maße wie beim Anlegen). K.-o.-Spiele und andere Runden bleiben, wo sie sind.
-export function zieheVor(spiele, spielId) {
+// Ein offenes Gruppenspiel als nächstes spielen. Ist in seiner Runde noch nichts gespielt, wird
+// es die Startpaarung eines bestmöglichen Plans (siehe startpaarung). Sonst rückt es hinter die
+// schon gespielten und laufenden Spiele, und die übrigen offenen Gruppenspiele der Runde werden
+// dahinter wieder fair geordnet. K.-o.-Spiele und andere Runden bleiben, wo sie sind.
+export function zieheVor(spiele, spielId, gruppen) {
   const s = spiele.find((x) => x.id === spielId);
   const plaetze = spiele.flatMap((x, i) => (x.phase === 'gruppe' && rundeDes(x) === rundeDes(s) ? [i] : []));
   const runde = plaetze.map((i) => spiele[i]);
   const fest = runde.filter((x) => x.status !== 'offen');
-  const rest = runde.filter((x) => x.status === 'offen' && x !== s);
   const k = (x, nr) => ({ spiel: x, gruppe: x.gruppe, nr, teams: [x.heim.team, x.gast.team] });
-  const vorn = [...fest, s].map(k); const hinten = rest.map(k);
-  // Ausgangspunkte: bisherige Reihenfolge und neu aufgebaute; der bessere wird nachgebessert.
-  const bisher = [...vorn, ...hinten]; const aufgebaut = ordne(hinten, vorn);
-  const neu = gleicheAus(planKosten(aufgebaut) < planKosten(bisher) ? aufgebaut : bisher, vorn.length);
+  let neu = !fest.length && gruppen ? startpaarung(runde.map(k), k(s, 0), gruppen) : null;
+  if (!neu) {
+    const rest = runde.filter((x) => x.status === 'offen' && x !== s);
+    const vorn = [...fest, s].map(k); const hinten = rest.map(k);
+    // Ausgangspunkte: bisherige Reihenfolge und neu aufgebaute; der bessere wird nachgebessert.
+    const bisher = [...vorn, ...hinten]; const aufgebaut = ordne(hinten, vorn);
+    neu = gleicheAus(planKosten(aufgebaut) < planKosten(bisher) ? aufgebaut : bisher, vorn.length);
+  }
   const aus = [...spiele];
   plaetze.forEach((p, i) => { aus[p] = neu[i].spiel; });
   return aus;
+}
+
+// Startpaarung vorgeben: Die Fairnessmaße hängen nicht davon ab, welche Mannschaft einer Gruppe
+// welche Rolle im Plan spielt. Ein bestmöglicher Plan wird deshalb so umbenannt, dass sein erstes
+// Spiel die gewünschte Paarung ist – er bleibt genauso gut. Ausgangspläne: der bisherige und die
+// beim Anlegen berechneten (Gruppen in alter Folge und mit der gewählten Gruppe vorn); bei gleich
+// großen Gruppen dürfen zwei Gruppen auch ihre Rollen tauschen. Beginnt kein Plan mit der Gruppe,
+// rückt das umbenannte Spiel nach vorn und der Rest wird nachgebessert.
+// runde/wahl: Einträge { spiel, gruppe, teams }; liefert die neue Folge oder null.
+function startpaarung(runde, wahl, gruppen) {
+  const G = wahl.gruppe;
+  const [a, b] = wahl.teams;
+  const schluessel = (g, [x, y]) => `${g}|${[x, y].sort().join('|')}`;
+  const objekt = new Map(runde.map((e) => [schluessel(e.gruppe, e.teams), e]));
+  const alsFolge = (liste) => liste.map((x) => ({ gruppe: x.gruppe, teams: [x.heim.team, x.gast.team] }));
+  const namen = Object.keys(gruppen);
+  const plaene = [
+    runde.map((e) => ({ gruppe: e.gruppe, teams: e.teams })),
+    alsFolge(gruppenSpiele(gruppen)),
+    ...(namen.length > 1 ? [alsFolge(gruppenSpiele(Object.fromEntries([G, ...namen.filter((g) => g !== G)].map((g) => [g, gruppen[g]]))))] : []),
+  ];
+  const kandidaten = [];
+  for (const plan of plaene) {
+    // Rollentausch: Die Gruppe des ersten Spiels und G tauschen ihre Mannschaften (gleich groß).
+    const H = plan[0].gruppe;
+    const tausch = new Map();
+    let gruppeVon = (g) => g;
+    if (H !== G && gruppen[H]?.length === gruppen[G]?.length) {
+      gruppen[H].forEach((x, i) => { tausch.set(x, gruppen[G][i]); tausch.set(gruppen[G][i], x); });
+      gruppeVon = (g) => (g === H ? G : g === G ? H : g);
+    }
+    const p = plan.map((e) => ({ gruppe: gruppeVon(e.gruppe), teams: e.teams.map((x) => tausch.get(x) ?? x) }));
+    // Umbenennen in G: das erste Spiel von G wird zur gewählten Paarung (x→a, dann y→b).
+    const i = p.findIndex((e) => e.gruppe === G);
+    if (i < 0) continue;
+    const [x, y] = p[i].teams;
+    const tausche = (z, u, v) => (z === u ? v : z === v ? u : z);
+    const y1 = tausche(y, x, a);
+    const sigma = (z) => tausche(tausche(z, x, a), y1, b);
+    const umbenannt = p.map((e) => (e.gruppe === G ? { ...e, teams: e.teams.map(sigma) } : e));
+    const folge = [umbenannt[i], ...umbenannt.filter((_, j) => j !== i)].map((e) => objekt.get(schluessel(e.gruppe, e.teams)));
+    if (folge.some((e) => !e) || new Set(folge).size !== runde.length) continue;
+    kandidaten.push({ folge, verschoben: i > 0 });
+  }
+  if (!kandidaten.length) return null;
+  const kosten = (f) => planKosten(f);
+  const beste = kandidaten.reduce((m, c) => (kosten(c.folge) < kosten(m.folge) ? c : m));
+  return beste.verschoben ? gleicheAus(beste.folge, 1) : beste.folge;
 }
 
 export function verschiebe(spiele, spielId, nachIndex) {
