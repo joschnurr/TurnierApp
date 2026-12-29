@@ -102,9 +102,11 @@ Each line of the schedule shows the kick-off time, the round or group, the pairi
   button reads **▶ To the clock**.
 - **✎ Result** enters a score without the clock. For finished matches the button reads
   **✎ Correct**.
-- **Play next** moves an open group match to the front: it is played right after the matches
-  already played, for example because a team has not arrived yet. The app then rearranges the
-  remaining open matches fairly again (long breaks, no back-to-back matches).
+- **Play next** moves an open group match to the front. Before the first kick-off this sets the
+  **opening match**: the app rebuilds the whole schedule starting with this pairing, just as fair
+  as when the tournament was created. Once the tournament is under way, the match is played right
+  after those already played (for example because a team has not arrived yet), and the app
+  rearranges the remaining open matches fairly again.
 - **↑ / ↓** move a match that has not started within its round. The kick-off times are
   recalculated.
 - Any open match can also be kicked off directly, out of order.

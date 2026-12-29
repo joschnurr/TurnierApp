@@ -33,13 +33,30 @@ test('gespielte und laufende Spiele bleiben vorn, das gewählte folgt direkt dan
   assert.deepEqual(ids(neu).slice(0, 3), [t.spiele[0].id, t.spiele[1].id, wahl]);
 });
 
-test('danach ist der Rest wieder fair: keine Mannschaft zweimal hintereinander', () => {
-  for (const n of [5, 6, 8, 10]) {
-    const t = turnier(n, n <= 6 ? { modus: 'liga' } : {});
+test('Startpaarung vor Rundenbeginn: der Plan bleibt so gut wie beim Anlegen', () => {
+  const masse = (spiele) => { const m = planMasse(folge(spiele)); return [m.grt, m.gpdi, m.rdi]; };
+  for (const [n, extra] of [[5, { modus: 'liga' }], [6, { modus: 'liga' }], [8, {}], [9, {}], [10, {}], [12, { gruppenAnzahl: 4 }]]) {
+    const t = turnier(n, extra);
     const anzahl = t.spiele.filter((s) => s.phase === 'gruppe').length;
-    for (const i of [1, Math.floor(anzahl / 2), anzahl - 1]) {
+    for (const i of [1, 2, 3, Math.floor(anzahl / 2), anzahl - 1]) {
       const neu = alsNaechstes(t, t.spiele[i].id);
-      assert.ok(planMasse(folge(neu.spiele)).grt >= 1, `${n} Mannschaften, Spiel ${i + 1} vorgezogen`);
+      assert.equal(neu.spiele[0].id, t.spiele[i].id);
+      assert.deepEqual(masse(neu.spiele), masse(t.spiele), `${n} Mannschaften, Spiel ${i + 1} als Startpaarung`);
+    }
+  }
+});
+
+test('nach gespielten Spielen ist der Rest wieder fair: keine Mannschaft zweimal hintereinander', () => {
+  for (const n of [5, 8, 10]) {
+    let t = turnier(n, n <= 6 ? { modus: 'liga' } : {});
+    t = setzeErgebnis(t, t.spiele[0].id, [1, 0]);
+    // nur Spiele ohne die Mannschaften des ersten – sonst spielt eine zwangsläufig zweimal hintereinander
+    const erste = [t.spiele[0].heim.team, t.spiele[0].gast.team];
+    const frei = t.spiele.filter((s) => s.phase === 'gruppe' && s.status === 'offen' && !erste.includes(s.heim.team) && !erste.includes(s.gast.team));
+    for (const wahl of [frei[1], frei[Math.floor(frei.length / 2)], frei[frei.length - 1]]) {
+      const neu = alsNaechstes(t, wahl.id);
+      assert.equal(neu.spiele[1].id, wahl.id);
+      assert.ok(planMasse(folge(neu.spiele)).grt >= 1, `${n} Mannschaften, ${wahl.id} vorgezogen`);
     }
   }
 });

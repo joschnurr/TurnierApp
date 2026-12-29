@@ -3,6 +3,11 @@
 Die App: https://joschnurr.github.io/TurnierApp/ – jede Version auch als Release:
 https://github.com/joschnurr/TurnierApp/releases
 
+## 1.7.1 – 29.12.2026
+- „Als Nächstes“ vor dem ersten Anpfiff einer Runde legt die Startpaarung fest: Der ganze Plan beginnt mit ihr und
+  ist genauso fair wie beim Anlegen (gleiche Mindestpause, gleicher Spielzahl- und Pausenabstand). Bisher wurde der
+  Rest nur nachgebessert und war teils schlechter, z. B. bei 8 Mannschaften Mindestpause 1 statt 2.
+
 ## 1.7.0 – 29.12.2026
 - Neu: **Als Nächstes** im Spielplan zieht ein offenes Gruppenspiel nach vorn (z. B. wenn eine Mannschaft noch
   fehlt); die übrigen offenen Spiele der Runde ordnet die App dahinter wieder fair.

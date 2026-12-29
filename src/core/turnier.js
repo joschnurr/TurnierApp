@@ -179,12 +179,12 @@ export function abbrechen(turnier, spielId) {
   return t;
 }
 
-// Ein offenes Gruppenspiel als nächstes spielen (z. B. weil eine Mannschaft noch fehlt); der Rest
-// der Runde wird dahinter fair neu geordnet.
+// Ein offenes Gruppenspiel als nächstes spielen (z. B. als gewünschte Startpaarung oder weil eine
+// Mannschaft noch fehlt); der Rest der Runde wird dahinter wieder bestmöglich geordnet.
 export function alsNaechstes(turnier, spielId) {
   const s = finde(turnier, spielId);
   if (s.phase !== 'gruppe' || s.status !== 'offen') throw new Error(text('nurOffeneVorziehen'));
-  return { ...turnier, spiele: zieheVor(turnier.spiele, spielId) };
+  return { ...turnier, spiele: zieheVor(turnier.spiele, spielId, turnier.gruppen) };
 }
 
 export const rundeFertig = (t) => t.spiele.length > 0 && t.spiele.every((s) => s.status === 'beendet');
