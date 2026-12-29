@@ -102,8 +102,12 @@ Each line of the schedule shows the kick-off time, the round or group, the pairi
   button reads **▶ To the clock**.
 - **✎ Result** enters a score without the clock. For finished matches the button reads
   **✎ Correct**.
-- **Play next** moves an open group match to the front. Before the first kick-off this sets the
-  **opening match**: the app rebuilds the whole schedule starting with this pairing, just as fair
+- **Opening match:** until the first kick-off, the schedule shows an “Opening match” choice at the
+  top. Pick home and away (for example Orange v Green) and tap **Apply**. The schedule then starts
+  with this match and the app automatically rearranges the following matches fairly – just as fair
+  as when the tournament was created. With groups, both teams come from the same group.
+- **Play next** moves an open group match to the front. Before the first kick-off this also sets
+  the opening match: the app rebuilds the whole schedule starting with this pairing, just as fair
   as when the tournament was created. Once the tournament is under way, the match is played right
   after those already played (for example because a team has not arrived yet), and the app
   rearranges the remaining open matches fairly again.

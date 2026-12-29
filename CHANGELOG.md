@@ -3,6 +3,10 @@
 Die App: https://joschnurr.github.io/TurnierApp/ – jede Version auch als Release:
 https://github.com/joschnurr/TurnierApp/releases
 
+## 1.8.0 – 29.12.2026
+- Neu: Auswahl **Startpaarung** oben im Spielplan, bis zum ersten Anpfiff einer Runde: Heim und Gast wählen,
+  „Übernehmen“ – der Plan beginnt mit diesem Spiel, die folgenden Spiele werden automatisch wieder fair geordnet.
+
 ## 1.7.1 – 29.12.2026
 - „Als Nächstes“ vor dem ersten Anpfiff einer Runde legt die Startpaarung fest: Der ganze Plan beginnt mit ihr und
   ist genauso fair wie beim Anlegen (gleiche Mindestpause, gleicher Spielzahl- und Pausenabstand). Bisher wurde der

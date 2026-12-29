@@ -1,7 +1,7 @@
 // „Als Nächstes“: ein offenes Gruppenspiel vorziehen, die übrigen offenen Spiele danach fair neu ordnen.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { neuesTurnier, setzeErgebnis, anpfiff, alsNaechstes } from '../src/core/turnier.js';
+import { neuesTurnier, setzeErgebnis, anpfiff, alsNaechstes, setzeStartpaarung } from '../src/core/turnier.js';
 import { planMasse } from '../src/core/spielplan.js';
 import { speichere, ladeAlle } from '../src/core/speicher.js';
 import { neueSeite } from './helfer-ui.js';
@@ -95,4 +95,49 @@ test('Oberfläche: „Als Nächstes“ zieht das Spiel nach vorn', () => {
   // K.-o.-Spiele haben keinen solchen Knopf
   const hf = t.spiele.find((x) => x.phase === 'hf');
   assert.equal(s.$(`[data-spiel="${hf.id}"] [data-aktion="vor"]`), null);
+});
+
+const liga4 = () => neuesTurnier({ name: 'Tag', datum: '2027-06-01', start: '10:00', spielzeitSek: 420, pauseSek: 120, teamNamen: ['', '', '', ''], teamFarben: ['orange', 'gruen', 'blau', 'hellblau'], modus: 'liga' });
+const tid = (t, name) => t.teams.find((x) => x.name === name).id;
+
+test('Startpaarung mit Heim und Gast wählen, der Rest bleibt fair', () => {
+  for (const [h, g] of [['Orange', 'Grün'], ['Grün', 'Orange'], ['Blau', 'Hellblau'], ['Hellblau', 'Orange']]) {
+    const t = liga4();
+    const neu = setzeStartpaarung(t, tid(t, h), tid(t, g));
+    assert.deepEqual([neu.spiele[0].heim.team, neu.spiele[0].gast.team], [tid(t, h), tid(t, g)]);
+    const m = (x) => { const r = planMasse(folge(x.spiele)); return [r.grt, r.gpdi, r.rdi]; };
+    assert.deepEqual(m(neu), m(t));
+    assert.equal(new Set(neu.spiele.map((x) => x.id)).size, 6);
+  }
+});
+
+test('Startpaarung: nur vor dem ersten Anpfiff der Runde und nur innerhalb einer Gruppe', () => {
+  const t = liga4();
+  assert.throws(() => setzeStartpaarung(t, tid(t, 'Orange'), tid(t, 'Orange')), /zwei/);
+  const gestartet = anpfiff(t, t.spiele[2].id, 0);
+  assert.throws(() => setzeStartpaarung(gestartet, tid(t, 'Orange'), tid(t, 'Grün')), /angepfiffen/);
+  const g = turnier(8);
+  const [a] = g.gruppen.A; const [b] = g.gruppen.B;
+  assert.throws(() => setzeStartpaarung(g, a, b), /Gruppe/);
+});
+
+test('Oberfläche: Startpaarung oben im Spielplan wählen', () => {
+  const t = liga4();
+  const s = neueSeite();
+  speichere(s.storage, t);
+  s.app.navigiere(`#/t/${t.id}`);
+  const [heim, gast] = s.$$('.startpaarung select');
+  assert.equal(heim.value, t.spiele[0].heim.team);
+  s.tippe(heim, tid(t, 'Orange'));
+  // Gast-Auswahl ohne die Heim-Mannschaft
+  assert.ok(![...s.$$('.startpaarung select')[1].options].some((o) => o.value === tid(t, 'Orange')));
+  s.tippe(s.$$('.startpaarung select')[1], tid(t, 'Grün'));
+  s.klick('[data-aktion="startpaarung"]');
+  const g = ladeAlle(s.storage)[0];
+  assert.deepEqual([g.spiele[0].heim.team, g.spiele[0].gast.team], [tid(t, 'Orange'), tid(t, 'Grün')]);
+  assert.match(s.$('.spiel').textContent, /10:00.*Orange.*Grün/);
+  // nach dem ersten Anpfiff verschwindet die Auswahl
+  speichere(s.storage, anpfiff(g, g.spiele[0].id, 0));
+  s.app.navigiere(`#/t/${t.id}/tabellen`); s.app.navigiere(`#/t/${t.id}`);
+  assert.equal(s.$('.startpaarung'), null);
 });

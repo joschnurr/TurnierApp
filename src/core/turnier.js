@@ -187,6 +187,30 @@ export function alsNaechstes(turnier, spielId) {
   return { ...turnier, spiele: zieheVor(turnier.spiele, spielId, turnier.gruppen) };
 }
 
+// Runde, deren Startpaarung sich noch wählen lässt: die erste, in der noch kein Gruppenspiel
+// angepfiffen ist (null, wenn es keine gibt).
+export function offeneRunde(turnier) {
+  const nr = rundenVon(turnier).map((r) => r.nr).find((n) => {
+    const spiele = turnier.spiele.filter((s) => s.phase === 'gruppe' && (s.runde ?? 1) === n);
+    return spiele.length > 0 && spiele.every((s) => s.status === 'offen');
+  });
+  return nr ?? null;
+}
+
+// Startpaarung wählen (Heim gegen Gast): Der Plan der Runde beginnt mit diesem Spiel und bleibt so
+// fair wie beim Anlegen (siehe alsNaechstes). Nur, solange in der Runde nichts angepfiffen ist.
+export function setzeStartpaarung(turnier, heim, gast) {
+  if (!heim || !gast || heim === gast) throw new Error(text('startpaarungZwei'));
+  const nr = offeneRunde(turnier);
+  if (nr === null) throw new Error(text('startpaarungAngepfiffen'));
+  const s = turnier.spiele.find((x) => x.phase === 'gruppe' && (x.runde ?? 1) === nr
+    && [x.heim.team, x.gast.team].includes(heim) && [x.heim.team, x.gast.team].includes(gast));
+  if (!s) throw new Error(text('startpaarungGruppe'));
+  const t = alsNaechstes(turnier, s.id);
+  if (s.heim.team === heim) return t;
+  return { ...t, spiele: t.spiele.map((x) => (x.id === s.id ? { ...x, heim: x.gast, gast: x.heim } : x)) };
+}
+
 export const rundeFertig = (t) => t.spiele.length > 0 && t.spiele.every((s) => s.status === 'beendet');
 
 // Weitere Runde „jeder gegen jeden“ (nur in diesem Modus): gleiche Mannschaften, neu gemischte

@@ -100,8 +100,12 @@ Jede Zeile im Spielplan zeigt Anstoßzeit, Runde bzw. Gruppe, Paarung und Ergebn
 - **▶ Anpfiff** öffnet die Spieluhr für dieses Spiel. Läuft es schon, heißt der Knopf **▶ Zur Uhr**.
 - **✎ Ergebnis** trägt ein Ergebnis ohne Uhr ein. Bei beendeten Spielen heißt der Knopf
   **✎ Korrigieren**.
+- **Startpaarung:** Bis zum ersten Anpfiff steht oben im Spielplan die Auswahl „Startpaarung“. Wähle
+  Heim und Gast (zum Beispiel Orange gegen Grün) und tippe **Übernehmen**. Der Plan beginnt dann mit
+  diesem Spiel, die folgenden Spiele ordnet die App automatisch wieder fair – genauso fair wie beim
+  Anlegen. Bei Gruppen kommen beide Mannschaften aus derselben Gruppe.
 - **Als Nächstes** zieht ein offenes Gruppenspiel nach vorn. Vor dem ersten Anpfiff legst du so
-  die **Startpaarung** fest: Die App stellt den ganzen Plan neu auf, beginnend mit dieser Paarung,
+  ebenfalls die Startpaarung fest: Die App stellt den ganzen Plan neu auf, beginnend mit dieser Paarung,
   und er ist genauso fair wie beim Anlegen. Läuft das Turnier schon, kommt das Spiel direkt nach
   den gespielten dran (zum Beispiel weil eine Mannschaft noch fehlt), und die App ordnet die
   übrigen offenen Spiele dahinter wieder fair.
