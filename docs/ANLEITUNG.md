@@ -103,7 +103,9 @@ Jede Zeile im Spielplan zeigt Anstoßzeit, Runde bzw. Gruppe, Paarung und Ergebn
 - **Startpaarung:** Bis zum ersten Anpfiff steht oben im Spielplan die Auswahl „Startpaarung“. Wähle
   Heim und Gast (zum Beispiel Orange gegen Grün) und tippe **Übernehmen**. Der Plan beginnt dann mit
   diesem Spiel, die folgenden Spiele ordnet die App automatisch wieder fair – genauso fair wie beim
-  Anlegen. Bei Gruppen kommen beide Mannschaften aus derselben Gruppe.
+  Anlegen. Bei Gruppen kommen beide Mannschaften aus derselben Gruppe. **🎲 Neu mischen** verteilt
+  die Mannschaften zufällig neu: andere Paarungen in anderer Reihenfolge, genauso fair. Die Gruppen
+  bleiben dabei, wie sie sind.
 - **Als Nächstes** zieht ein offenes Gruppenspiel nach vorn. Vor dem ersten Anpfiff legst du so
   ebenfalls die Startpaarung fest: Die App stellt den ganzen Plan neu auf, beginnend mit dieser Paarung,
   und er ist genauso fair wie beim Anlegen. Läuft das Turnier schon, kommt das Spiel direkt nach

@@ -3,7 +3,7 @@ import { t as tx } from '../core/sprache.js';
 import { anstosszeiten, verschiebe, rundenVon, rundeDes, uhrzeit } from '../core/spielplan.js';
 import { tabelle, gruppeFertig, entschiedeneGleichstaende } from '../core/tabelle.js';
 import { konflikt, endplatzierung } from '../core/ko.js';
-import { setzeErgebnis, setzeLos, neueRunde, rundeFertig, setzeSiebenmeter, alsNaechstes, offeneRunde, setzeStartpaarung } from '../core/turnier.js';
+import { setzeErgebnis, setzeLos, neueRunde, rundeFertig, setzeSiebenmeter, alsNaechstes, offeneRunde, setzeStartpaarung, mischeRunde } from '../core/turnier.js';
 import { datumDeutsch, mmss, sekAus } from './dom.js';
 import { restMs, formatiere } from '../core/uhr.js';
 import { spielTitel, teamName, seitenName, ergebnisText, teamHex, seitenTeam } from '../core/texte.js';
@@ -121,7 +121,9 @@ export function zeigePlan(wurzel, ctx, id, reiter = 'plan') {
     return el('div', { class: 'startpaarung' },
       el('span', { class: 'titel' }, tx('startpaarung')),
       el('div', { class: 'wahl' }, heim, el('span', {}, tx('gegen')), gastPlatz),
-      el('button', { 'data-aktion': 'startpaarung', onclick: () => versuche(() => aendere(setzeStartpaarung(t, heim.value, gast.value))) }, tx('uebernehmen')));
+      el('div', { class: 'knopfreihe' },
+        el('button', { 'data-aktion': 'mischen', onclick: () => versuche(() => aendere(mischeRunde(t, ctx.fenster.Math?.random ?? Math.random))) }, tx('neuMischen')),
+        el('button', { class: 'primaer', 'data-aktion': 'startpaarung', onclick: () => versuche(() => aendere(setzeStartpaarung(t, heim.value, gast.value))) }, tx('uebernehmen'))));
   }
 
   const trikot = (id) => (id ? trikotEl(ctx.doc, teamHex(t, id)) : null);

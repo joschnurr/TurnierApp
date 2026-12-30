@@ -3,6 +3,10 @@
 Die App: https://joschnurr.github.io/TurnierApp/ – jede Version auch als Release:
 https://github.com/joschnurr/TurnierApp/releases
 
+## 2.1.0 – 30.12.2026
+- Neu: **🎲 Neu mischen** neben der Startpaarung (bis zum ersten Anpfiff einer Runde): Paarungen und Reihenfolge
+  werden zufällig neu verteilt, der Plan bleibt genauso fair; die Gruppen bleiben unverändert.
+
 ## 2.0.0 – 29.12.2026
 - Weitere Runden „jeder gegen jeden“ übernehmen die Reihenfolge der Vorrunde (auch mit gewählter Startpaarung)
   statt sie neu zu losen; Heim und Gast sind wie bisher getauscht. Die Startpaarung der neuen Runde lässt sich vor

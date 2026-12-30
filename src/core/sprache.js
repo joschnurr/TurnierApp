@@ -201,6 +201,7 @@ const TEXTE = {
   startHeim: ['Startpaarung Heim', 'Opening match home'],
   startGast: ['Startpaarung Gast', 'Opening match away'],
   gegen: ['gegen', 'v'],
+  neuMischen: ['🎲 Neu mischen', '🎲 Shuffle'],
   uebernehmen: ['Übernehmen', 'Apply'],
   startpaarungZwei: ['Bitte zwei verschiedene Mannschaften wählen.', 'Please choose two different teams.'],
   startpaarungGruppe: ['Die Startpaarung muss aus einer Gruppe kommen.', 'The opening match must be between two teams of the same group.'],
