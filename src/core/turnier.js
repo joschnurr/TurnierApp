@@ -211,6 +211,29 @@ export function setzeStartpaarung(turnier, heim, gast) {
   return { ...t, spiele: t.spiele.map((x) => (x.id === s.id ? { ...x, heim: x.gast, gast: x.heim } : x)) };
 }
 
+// Paarungen der Runde neu mischen, solange in ihr nichts angepfiffen ist: Die Mannschaften jeder
+// Gruppe werden zufällig auf die Rollen des bisherigen Plans verteilt. Die Fairnessmaße hängen
+// nicht von diesen Rollen ab, der Plan bleibt also genauso fair – nur Paarungen und Reihenfolge
+// ändern sich. Spiel-IDs und Gruppen bleiben; gleicht das Ergebnis dem alten Plan, wird neu gemischt.
+export function mischeRunde(turnier, zufall = Math.random) {
+  const nr = offeneRunde(turnier);
+  if (nr === null) throw new Error(text('startpaarungAngepfiffen'));
+  const inRunde = (s) => s.phase === 'gruppe' && (s.runde ?? 1) === nr;
+  const folgeVon = (spiele) => spiele.filter(inRunde).map((s) => [s.heim.team, s.gast.team].sort().join('|')).join(',');
+  const alt = folgeVon(turnier.spiele);
+  let neu = turnier;
+  for (let versuch = 0; versuch < 20 && folgeVon(neu.spiele) === alt; versuch++) {
+    const tausch = new Map();
+    for (const ids of Object.values(turnier.gruppen)) {
+      const gemischt = teileGruppen(ids, 1, zufall).A;
+      ids.forEach((id, i) => tausch.set(id, gemischt[i]));
+    }
+    neu = { ...turnier, spiele: turnier.spiele.map((s) => (inRunde(s)
+      ? { ...s, heim: { team: tausch.get(s.heim.team) }, gast: { team: tausch.get(s.gast.team) } } : s)) };
+  }
+  return neu;
+}
+
 export const rundeFertig = (t) => t.spiele.length > 0 && t.spiele.every((s) => s.status === 'beendet');
 
 // Weitere Runde „jeder gegen jeden“ (nur in diesem Modus): gleiche Mannschaften in derselben

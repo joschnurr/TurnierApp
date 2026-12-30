@@ -131,7 +131,7 @@ input[type=checkbox], input[type=radio] { width: 24px; min-height: 24px; height:
 .startpaarung .wahl { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .startpaarung .wahl > span:last-child, .startpaarung .wahl > select { flex: 1; }
 .startpaarung select { width: 100%; min-height: var(--knopf); }
-.startpaarung button { width: 100%; }
+.startpaarung .knopfreihe { padding: 0; }
 .runde-formular { border: 2px solid var(--gruen); border-radius: var(--rund); padding: 8px 12px; margin: 12px 0; }
 .trikot { display: inline-flex; vertical-align: middle; margin-right: 6px; }
 .paarung .gast .trikot { margin: 0 0 0 6px; }

@@ -106,6 +106,8 @@ Each line of the schedule shows the kick-off time, the round or group, the pairi
   top. Pick home and away (for example Orange v Green) and tap **Apply**. The schedule then starts
   with this match and the app automatically rearranges the following matches fairly – just as fair
   as when the tournament was created. With groups, both teams come from the same group.
+  **🎲 Shuffle** reassigns the teams at random: different pairings in a different order, just as
+  fair. The groups stay as they are.
 - **Play next** moves an open group match to the front. Before the first kick-off this also sets
   the opening match: the app rebuilds the whole schedule starting with this pairing, just as fair
   as when the tournament was created. Once the tournament is under way, the match is played right

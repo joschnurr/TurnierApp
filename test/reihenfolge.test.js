@@ -1,7 +1,7 @@
 // „Als Nächstes“: ein offenes Gruppenspiel vorziehen, die übrigen offenen Spiele danach fair neu ordnen.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { neuesTurnier, setzeErgebnis, anpfiff, alsNaechstes, setzeStartpaarung } from '../src/core/turnier.js';
+import { neuesTurnier, setzeErgebnis, anpfiff, alsNaechstes, setzeStartpaarung, mischeRunde } from '../src/core/turnier.js';
 import { planMasse } from '../src/core/spielplan.js';
 import { speichere, ladeAlle } from '../src/core/speicher.js';
 import { neueSeite } from './helfer-ui.js';
@@ -140,4 +140,43 @@ test('Oberfläche: Startpaarung oben im Spielplan wählen', () => {
   speichere(s.storage, anpfiff(g, g.spiele[0].id, 0));
   s.app.navigiere(`#/t/${t.id}/tabellen`); s.app.navigiere(`#/t/${t.id}`);
   assert.equal(s.$('.startpaarung'), null);
+});
+
+// fester Zufall für reproduzierbare Tests
+const zufallVon = (saat) => { let a = saat; return () => { a = (a * 9301 + 49297) % 233280; return a / 233280; }; };
+const paarFolge = (t, runde = 1) => t.spiele.filter((x) => x.phase === 'gruppe' && (x.runde ?? 1) === runde).map((x) => [x.heim.team, x.gast.team].sort().join('-'));
+
+test('Neu mischen: andere Reihenfolge, gleiche Paarungen insgesamt, gleich fair', () => {
+  for (const [n, extra] of [[4, { modus: 'liga' }], [5, { modus: 'liga' }], [8, {}], [12, { gruppenAnzahl: 4 }]]) {
+    const t = turnier(n, extra);
+    for (const saat of [1, 7, 42]) {
+      const neu = mischeRunde(t, zufallVon(saat));
+      assert.notDeepEqual(paarFolge(neu), paarFolge(t), `${n} Mannschaften, Saat ${saat}`);
+      assert.deepEqual([...paarFolge(neu)].sort(), [...paarFolge(t)].sort());
+      const m = (x) => { const r = planMasse(folge(x.spiele)); return [r.grt, r.gpdi, r.rdi]; };
+      assert.deepEqual(m(neu), m(t));
+      assert.deepEqual(ids(neu), ids(t));
+      // Gruppen bleiben, wie sie sind
+      for (const s of neu.spiele.filter((x) => x.phase === 'gruppe')) assert.ok(t.gruppen[s.gruppe].includes(s.heim.team) && t.gruppen[s.gruppe].includes(s.gast.team));
+    }
+    // altes Turnier unverändert
+    assert.deepEqual(paarFolge(t), paarFolge(turnier(n, extra)));
+  }
+});
+
+test('Neu mischen nur vor dem ersten Anpfiff der Runde', () => {
+  const t = liga4();
+  assert.throws(() => mischeRunde(anpfiff(t, t.spiele[0].id, 0), zufallVon(3)), /angepfiffen/);
+});
+
+test('Oberfläche: „Neu mischen“ neben der Startpaarung', () => {
+  const t = liga4();
+  const s = neueSeite();
+  speichere(s.storage, t);
+  s.app.navigiere(`#/t/${t.id}`);
+  s.klick('[data-aktion="mischen"]');
+  const g = ladeAlle(s.storage)[0];
+  assert.notDeepEqual(paarFolge(g), paarFolge(t));
+  // Auswahl zeigt die neue erste Paarung
+  assert.equal(s.$$('.startpaarung select')[0].value, g.spiele[0].heim.team);
 });
